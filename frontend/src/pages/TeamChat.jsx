@@ -1,345 +1,462 @@
-import { useState, useRef, useEffect } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  AlertCircle,
+  Download,
+  FileText,
   MessageSquare,
+  Paperclip,
   Search,
   Send,
-  Paperclip,
-  CheckCheck,
   ShieldCheck,
-  Circle,
-  Building2,
-  Clock,
-  UserCheck
+  Trash2,
+  UserRound,
+  X,
 } from "lucide-react";
+import api, { getApiErrorMessage } from "../services/api";
+import { useAuth } from "../context/AuthContext";
+
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const FILE_ACCEPT = ".bmp,.csv,.doc,.docx,.gif,.jpeg,.jpg,.pdf,.png,.ppt,.pptx,.rtf,.txt,.webp,.xls,.xlsx,.zip";
+
+function initials(name) {
+  return (name || "SA").split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+}
+
+function formatMessageTime(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? ""
+    : date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+}
 
 function TeamChat() {
-  const [selectedUser, setSelectedUser] = useState("Priya");
-  const [message, setMessage] = useState("");
-  const [searchQuery, setSearchQuery] = useState("");
+  const { user, isAdmin } = useAuth();
+  const fileInputRef = useRef(null);
   const messagesEndRef = useRef(null);
+  const [mode, setMode] = useState("my");
+  const [contacts, setContacts] = useState([]);
+  const [selectedContactId, setSelectedContactId] = useState("");
+  const [managedUsers, setManagedUsers] = useState([]);
+  const [managedEmployeeId, setManagedEmployeeId] = useState("");
+  const [managedContacts, setManagedContacts] = useState([]);
+  const [managedContactId, setManagedContactId] = useState("");
+  const [messages, setMessages] = useState([]);
+  const [messagesKey, setMessagesKey] = useState("");
+  const [messageBody, setMessageBody] = useState("");
+  const [attachment, setAttachment] = useState(null);
+  const [search, setSearch] = useState("");
+  const [loadingContacts, setLoadingContacts] = useState(true);
+  const [loadingMessages, setLoadingMessages] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
-  const [users, setUsers] = useState([
-    {
-      name: "Priya",
-      role: "Senior Audit Lead",
-      initials: "PS",
-      online: true,
-      lastMessage: "The GST reconciliation documents are ready for sign-off.",
-      time: "10:42 AM",
-      unread: 2,
-    },
-    {
-      name: "Arun",
-      role: "Tax Associate",
-      initials: "AR",
-      online: true,
-      lastMessage: "I'll cross-check the client Form 26AS right away.",
-      time: "10:15 AM",
-      unread: 0,
-    },
-    {
-      name: "Karthik",
-      role: "Statutory Audit Associate",
-      initials: "KA",
-      online: false,
-      lastMessage: "Thanks, the voucher audit notes are uploaded.",
-      time: "Yesterday",
-      unread: 0,
-    },
-    {
-      name: "Divya",
-      role: "Direct Tax Specialist",
-      initials: "DV",
-      online: false,
-      lastMessage: "Can you send the Advance Tax computation report?",
-      time: "Yesterday",
-      unread: 0,
-    },
-  ]);
+  const fetchContacts = useCallback(async () => {
+    const response = await api.get("/api/chat/users");
+    return response.data.users || [];
+  }, []);
 
-  const selected = users.find((user) => user.name === selectedUser) || users[0];
+  const applyContacts = useCallback((nextContacts) => {
+    setContacts(nextContacts);
+    setSelectedContactId((current) =>
+      nextContacts.some((contact) => String(contact.id) === String(current))
+        ? current
+        : String(nextContacts[0]?.id || ""),
+    );
+  }, []);
 
-  const [conversations, setConversations] = useState({
-    Priya: [
-      {
-        sender: "Priya",
-        text: "Hi Narendhiran, have you verified the GST return input tax credit for ABC Enterprises?",
-        time: "10:36 AM",
-        own: false,
-      },
-      {
-        sender: "You",
-        text: "Yes, currently matching GSTR-2B with the purchase register. I'll finish within an hour.",
-        time: "10:39 AM",
-        own: true,
-      },
-      {
-        sender: "Priya",
-        text: "The GST reconciliation documents are ready for sign-off.",
-        time: "10:42 AM",
-        own: false,
-      },
-    ],
-    Arun: [
-      {
-        sender: "Arun",
-        text: "Hey! Did you receive the TDS statements for Raj & Co.?",
-        time: "10:10 AM",
-        own: false,
-      },
-      {
-        sender: "You",
-        text: "Yes, verified them. Form 26AS looks clean.",
-        time: "10:12 AM",
-        own: true,
-      },
-      {
-        sender: "Arun",
-        text: "I'll cross-check the client Form 26AS right away.",
-        time: "10:15 AM",
-        own: false,
-      },
-    ],
-    Karthik: [
-      {
-        sender: "You",
-        text: "Karthik, can you check the physical asset register for Green Solutions?",
-        time: "Yesterday",
-        own: true,
-      },
-      {
-        sender: "Karthik",
-        text: "Thanks, the voucher audit notes are uploaded.",
-        time: "Yesterday",
-        own: false,
-      },
-    ],
-    Divya: [
-      {
-        sender: "Divya",
-        text: "Can you send the Advance Tax computation report?",
-        time: "Yesterday",
-        own: false,
-      },
-    ],
-  });
-
-  const activeMessages = conversations[selectedUser] || [];
-
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
+  const loadContacts = useCallback(async () => {
+    try {
+      applyContacts(await fetchContacts());
+      setError("");
+    } catch (requestError) {
+      setError(getApiErrorMessage(requestError));
+    } finally {
+      setLoadingContacts(false);
+    }
+  }, [applyContacts, fetchContacts]);
 
   useEffect(() => {
-    scrollToBottom();
-  }, [selectedUser, conversations]);
-
-  const handleSendMessage = () => {
-    if (!message.trim()) return;
-
-    const newMsg = {
-      sender: "You",
-      text: message.trim(),
-      time: "Just now",
-      own: true,
+    let active = true;
+    fetchContacts()
+      .then((nextContacts) => {
+        if (active) {
+          applyContacts(nextContacts);
+          setError("");
+        }
+      })
+      .catch((requestError) => {
+        if (active) setError(getApiErrorMessage(requestError));
+      })
+      .finally(() => {
+        if (active) setLoadingContacts(false);
+      });
+    return () => {
+      active = false;
     };
+  }, [applyContacts, fetchContacts]);
 
-    setConversations((prev) => ({
-      ...prev,
-      [selectedUser]: [...(prev[selectedUser] || []), newMsg],
-    }));
+  useEffect(() => {
+    if (!isAdmin) return;
+    let active = true;
+    api.get("/api/admin/staff")
+      .then((response) => {
+        if (!active) return;
+        const nextUsers = (response.data.employees || []).filter(
+          (person) => person.is_active && person.id !== user?.id,
+        );
+        setManagedUsers(nextUsers);
+        setManagedEmployeeId((current) =>
+          nextUsers.some((person) => String(person.id) === String(current))
+            ? current
+            : String(nextUsers[0]?.id || ""),
+        );
+      })
+      .catch((requestError) => {
+        if (active) setError(getApiErrorMessage(requestError));
+      });
+    return () => {
+      active = false;
+    };
+  }, [isAdmin, user?.id]);
 
-    // Update last message in roster
-    setUsers((prev) =>
-      prev.map((u) =>
-        u.name === selectedUser
-          ? { ...u, lastMessage: message.trim(), time: "Just now" }
-          : u
-      )
-    );
+  useEffect(() => {
+    if (mode !== "manage" || !managedEmployeeId) return;
+    let active = true;
+    api.get(`/api/admin/chats/users/${managedEmployeeId}`)
+      .then((response) => {
+        if (!active) return;
+        const nextContacts = response.data.contacts || [];
+        setManagedContacts(nextContacts);
+        setManagedContactId((current) =>
+          nextContacts.some((contact) => String(contact.id) === String(current))
+            ? current
+            : String(nextContacts[0]?.id || ""),
+        );
+        setError("");
+      })
+      .catch((requestError) => {
+        if (active) setError(getApiErrorMessage(requestError));
+      });
+    return () => {
+      active = false;
+    };
+  }, [mode, managedEmployeeId]);
 
-    setMessage("");
+  const selectedContact = useMemo(() => {
+    const activeId = mode === "manage" ? managedContactId : selectedContactId;
+    const activeContacts = mode === "manage" ? managedContacts : contacts;
+    return activeContacts.find((contact) => String(contact.id) === String(activeId)) || null;
+  }, [contacts, managedContactId, managedContacts, mode, selectedContactId]);
+
+  const activeContactId = mode === "manage" ? managedContactId : selectedContactId;
+  const conversationKey = `${mode}:${mode === "manage" ? managedEmployeeId : user?.id}:${activeContactId}`;
+  const visibleMessages = useMemo(
+    () => messagesKey === conversationKey ? messages : [],
+    [conversationKey, messages, messagesKey],
+  );
+
+  const loadMessages = useCallback(async () => {
+    const contactId = mode === "manage" ? managedContactId : selectedContactId;
+    const requestKey = `${mode}:${mode === "manage" ? managedEmployeeId : user?.id}:${contactId}`;
+    if (!contactId) {
+      setMessages([]);
+      setMessagesKey(requestKey);
+      return;
+    }
+    setLoadingMessages(true);
+    try {
+      const response = mode === "manage"
+        ? await api.get(`/api/admin/chats/${managedEmployeeId}/messages/${contactId}`)
+        : await api.get(`/api/chat/${contactId}/messages`);
+      setMessages(response.data.messages || []);
+      setMessagesKey(requestKey);
+      setError("");
+    } catch (requestError) {
+      setError(getApiErrorMessage(requestError));
+      setMessages([]);
+      setMessagesKey(requestKey);
+    } finally {
+      setLoadingMessages(false);
+    }
+  }, [managedContactId, managedEmployeeId, mode, selectedContactId, user?.id]);
+
+  useEffect(() => {
+    let active = true;
+    let requestInFlight = false;
+    const refresh = async () => {
+      if (!active || requestInFlight) return;
+      requestInFlight = true;
+      try {
+        await loadMessages();
+      } finally {
+        requestInFlight = false;
+      }
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 10_000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [loadMessages]);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [visibleMessages]);
+
+  const currentUserId = mode === "manage" ? Number(managedEmployeeId) : user?.id;
+  const filteredContacts = (mode === "manage" ? managedContacts : contacts).filter((contact) =>
+    `${contact.name} ${contact.role} ${contact.user_id || ""}`.toLowerCase().includes(search.toLowerCase()),
+  );
+
+  const selectFile = (event) => {
+    const selectedFile = event.target.files?.[0] || null;
+    if (selectedFile && selectedFile.size > MAX_FILE_BYTES) {
+      setError("Attachments cannot exceed 10 MB.");
+      event.target.value = "";
+      return;
+    }
+    setError("");
+    setAttachment(selectedFile);
   };
 
-  const handleKeyDown = (event) => {
-    if (event.key === "Enter" && !event.shiftKey) {
-      event.preventDefault();
-      handleSendMessage();
+  const sendMessage = async (event) => {
+    event.preventDefault();
+    if (mode === "manage" || !selectedContactId || sending) return;
+    if (!messageBody.trim() && !attachment) {
+      setError("Enter a message or attach a file.");
+      return;
+    }
+    const formData = new FormData();
+    formData.append("recipient_id", selectedContactId);
+    formData.append("body", messageBody.trim());
+    if (attachment) formData.append("file", attachment);
+
+    setSending(true);
+    setError("");
+    setNotice("");
+    try {
+      await api.post("/api/chat/messages", formData);
+      setMessageBody("");
+      setAttachment(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      await loadMessages();
+      await loadContacts();
+    } catch (requestError) {
+      setError(getApiErrorMessage(requestError));
+    } finally {
+      setSending(false);
     }
   };
 
-  const filteredUsers = users.filter(
-    (user) =>
-      user.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      user.role.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const downloadAttachment = async (file) => {
+    try {
+      const response = await api.get(file.url, { responseType: "blob" });
+      const objectUrl = URL.createObjectURL(response.data);
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = file.file_name;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    } catch (requestError) {
+      setError(getApiErrorMessage(requestError));
+    }
+  };
+
+  const deleteMessage = async (message) => {
+    if (!window.confirm("Delete this chat message and its attachment?")) return;
+    try {
+      await api.delete(`/api/admin/chats/${managedEmployeeId}/messages/${message.id}`);
+      setMessages((current) => current.filter((item) => item.id !== message.id));
+      setNotice("Message deleted.");
+    } catch (requestError) {
+      setError(getApiErrorMessage(requestError));
+    }
+  };
+
+  const clearConversation = async () => {
+    if (!selectedContact || !window.confirm(`Delete the conversation between ${managedUsers.find((person) => String(person.id) === String(managedEmployeeId))?.name || "this associate"} and ${selectedContact.name}?`)) return;
+    try {
+      await api.delete(`/api/admin/chats/${managedEmployeeId}/conversations/${managedContactId}`);
+      setMessages([]);
+      setMessagesKey(conversationKey);
+      setNotice("Conversation deleted.");
+      await loadContacts();
+    } catch (requestError) {
+      setError(getApiErrorMessage(requestError));
+    }
+  };
+
+  const managedEmployee = managedUsers.find((person) => String(person.id) === String(managedEmployeeId));
 
   return (
     <div className="team-chat-page">
       <div className="module-header">
         <div className="module-title">
-          <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", color: "var(--primary-blue)", fontSize: "11px", fontWeight: 700, letterSpacing: "1px", textTransform: "uppercase", marginBottom: "4px" }}>
-            <MessageSquare size={13} />
-            <span>CONFIDENTIAL INTERNAL MESSENGER</span>
+          <div className="staff-admin-eyebrow"><MessageSquare size={14} /><span>STAFF MESSAGING</span></div>
+          <h1>Team Chat</h1>
+          <p>Direct staff conversations with file sharing. Admins can review and manage staff chats.</p>
+        </div>
+        {isAdmin && (
+          <div className="chat-mode-switch" role="group" aria-label="Chat mode">
+            <button type="button" className={mode === "my" ? "active" : ""} onClick={() => { setMode("my"); setError(""); setNotice(""); }}>
+              My chats
+            </button>
+            <button type="button" className={mode === "manage" ? "active" : ""} onClick={() => { setMode("manage"); setError(""); setNotice(""); }}>
+              Manage user chats
+            </button>
           </div>
-          <h1>Team Chat &amp; Engagement Comms</h1>
-          <p>End-to-end encrypted discussion for audit teams, tax queries, and partner directives.</p>
-        </div>
-
-        <div className="nav-portal-badge" style={{ alignSelf: "flex-start" }}>
-          <ShieldCheck size={14} color="var(--success)" />
-          <span>In-House Confidentiality Protected</span>
-        </div>
+        )}
       </div>
 
-      <div className="chat-app-card">
-        {/* LEFT ROSTER SIDEBAR */}
+      {error && <div className="staff-admin-alert error" role="alert"><AlertCircle size={16} /><span>{error}</span></div>}
+      {notice && <div className="staff-admin-alert success" role="status">{notice}</div>}
+
+      {mode === "manage" && isAdmin && (
+        <div className="chat-manage-selector">
+          <label className="form-group">
+            <span className="form-label">Associate account</span>
+            <select className="form-input" value={managedEmployeeId} onChange={(event) => { setManagedEmployeeId(event.target.value); setManagedContactId(""); }}>
+              <option value="">Choose an account</option>
+              {managedUsers.map((person) => <option key={person.id} value={person.id}>{person.name} · {person.user_id}</option>)}
+            </select>
+          </label>
+          {managedEmployee && <p>Viewing conversations for <strong>{managedEmployee.name}</strong>. This read-only admin view is restricted to Admin accounts.</p>}
+        </div>
+      )}
+
+      <div className={`chat-app-card${mode === "manage" ? " admin-chat-mode" : ""}`}>
         <aside className="chat-roster-sidebar">
           <div className="chat-roster-header">
+            {mode === "manage" && (
+              <label className="form-group chat-contact-label">
+                <span className="form-label">Conversation with</span>
+                <select className="form-input" value={managedContactId} onChange={(event) => setManagedContactId(event.target.value)} disabled={!managedContacts.length}>
+                  <option value="">Choose a contact</option>
+                  {managedContacts.map((contact) => <option key={contact.id} value={contact.id}>{contact.name} · {contact.user_id}</option>)}
+                </select>
+              </label>
+            )}
             <div className="input-with-icon">
               <Search size={15} className="input-icon-left" />
               <input
-                type="text"
-                placeholder="Search associates or audit leads..."
+                type="search"
+                placeholder="Search associates…"
                 className="chat-search-input"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
               />
             </div>
           </div>
-
           <div className="chat-roster-list">
-            {filteredUsers.map((user) => (
-              <button
-                key={user.name}
-                className={`roster-contact-item ${
-                  selectedUser === user.name ? "active" : ""
-                }`}
-                onClick={() => setSelectedUser(user.name)}
-              >
-                <div className="contact-avatar">
-                  {user.initials}
-                  {user.online && <span className="online-indicator"></span>}
-                </div>
-
-                <div className="contact-details">
-                  <div className="contact-details-top">
-                    <strong>{user.name}</strong>
-                    <span>{user.time}</span>
+            {loadingContacts && mode === "my" && <div className="chat-empty-state">Loading associates…</div>}
+            {filteredContacts.map((contact) => {
+              const activeId = mode === "manage" ? managedContactId : selectedContactId;
+              return (
+                <button
+                  type="button"
+                  key={contact.id}
+                  className={`roster-contact-item${String(activeId) === String(contact.id) ? " active" : ""}`}
+                  onClick={() => mode === "manage" ? setManagedContactId(String(contact.id)) : setSelectedContactId(String(contact.id))}
+                >
+                  <div className="contact-avatar">{initials(contact.name)}</div>
+                  <div className="contact-details">
+                    <div className="contact-details-top"><strong>{contact.name}</strong></div>
+                    <span className="chat-contact-role">{contact.role} · {contact.user_id || "No User ID"}</span>
+                    <p className="contact-preview-text">{contact.last_message || "No messages yet"}</p>
                   </div>
-                  <span style={{ fontSize: "11px", color: "var(--primary-blue)", fontWeight: 500 }}>
-                    {user.role}
-                  </span>
-                  <p className="contact-preview-text">{user.lastMessage}</p>
-                </div>
-              </button>
-            ))}
-
-            {filteredUsers.length === 0 && (
-              <div style={{ padding: "32px 16px", textAlign: "center", color: "var(--text-muted)", fontSize: "12.5px" }}>
-                No associates matching "{searchQuery}".
+                </button>
+              );
+            })}
+            {!loadingContacts && !filteredContacts.length && (
+              <div className="chat-empty-state">
+                {mode === "manage" ? "No other active accounts are available." : "No associates are available to chat yet."}
               </div>
             )}
           </div>
         </aside>
 
-        {/* RIGHT CHAT WINDOW */}
         <main className="chat-window">
-          {/* HEADER */}
-          <div className="chat-window-header">
-            <div className="chat-recipient-info">
-              <div className="contact-avatar" style={{ width: 42, height: 42 }}>
-                {selected.initials}
-                {selected.online && <span className="online-indicator"></span>}
-              </div>
-
-              <div>
-                <h3>{selected.name}</h3>
-                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                  <span
-                    style={{
-                      width: 7,
-                      height: 7,
-                      borderRadius: "50%",
-                      background: selected.online ? "var(--success)" : "#94a3b8",
-                    }}
-                  ></span>
-                  <span style={{ fontSize: "12px", color: selected.online ? "var(--success)" : "var(--text-muted)", fontWeight: 500 }}>
-                    {selected.online ? "Online • Active on duty" : "Away • Last seen yesterday"}
-                  </span>
-                  <span style={{ color: "var(--border-color)" }}>|</span>
-                  <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
-                    {selected.role}
-                  </span>
+          {selectedContact ? (
+            <>
+              <div className="chat-window-header">
+                <div className="chat-recipient-info">
+                  <div className="contact-avatar" aria-hidden="true">{initials(selectedContact.name)}</div>
+                  <div><h3>{selectedContact.name}</h3><span>{selectedContact.role} · {selectedContact.user_id || "No User ID"}</span></div>
                 </div>
-              </div>
-            </div>
-
-            <div style={{ display: "flex", gap: "8px" }}>
-              <span className="badge badge-slate" style={{ fontSize: "11px" }}>
-                Firm Member
-              </span>
-            </div>
-          </div>
-
-          {/* MESSAGES STREAM */}
-          <div className="chat-messages-container">
-            <div className="chat-date-separator">
-              Today • Practice Session
-            </div>
-
-            {activeMessages.map((msg, index) => (
-              <div
-                key={index}
-                className={`chat-bubble-row ${msg.own ? "outgoing" : "incoming"}`}
-              >
-                {!msg.own && (
-                  <span style={{ fontSize: "11px", fontWeight: 600, color: "var(--navy-900)", marginBottom: "3px", paddingLeft: "4px" }}>
-                    {msg.sender}
-                  </span>
+                {mode === "manage" && isAdmin && (
+                  <button type="button" className="btn btn-secondary btn-sm chat-clear-button" onClick={clearConversation} disabled={!visibleMessages.length}>
+                    <Trash2 size={14} /><span>Delete conversation</span>
+                  </button>
                 )}
-                <div className="chat-bubble">
-                  <p>{msg.text}</p>
-                </div>
-                <div className="chat-bubble-time" style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-                  <span>{msg.time}</span>
-                  {msg.own && <CheckCheck size={13} color="var(--primary-blue)" />}
-                </div>
               </div>
-            ))}
-            <div ref={messagesEndRef} />
-          </div>
 
-          {/* COMPOSER INPUT */}
-          <div className="chat-input-toolbar">
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              style={{ borderRadius: "50%", width: 38, height: 38, padding: 0 }}
-              title="Attach Workpaper or Document"
-            >
-              <Paperclip size={16} color="var(--text-muted)" />
-            </button>
+              {mode === "manage" && (
+                <div className="chat-admin-readonly"><ShieldCheck size={14} /> Admin review mode · messages are read-only</div>
+              )}
 
-            <input
-              type="text"
-              className="chat-composer-input"
-              placeholder={`Type a message to ${selected.name}... (Press Enter to send)`}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              onKeyDown={handleKeyDown}
-            />
+              <div className="chat-messages-container" aria-live="polite">
+                {loadingMessages && visibleMessages.length === 0 && <div className="chat-empty-state">Loading messages…</div>}
+                {!loadingMessages && visibleMessages.length === 0 && <div className="chat-empty-state">No messages in this conversation yet.</div>}
+                {visibleMessages.map((message) => {
+                  const own = message.sender_id === currentUserId;
+                  return (
+                    <article key={message.id} className={`chat-bubble-row${own ? " outgoing" : " incoming"}`}>
+                      <span className="chat-message-sender">{own ? (mode === "manage" ? managedEmployee?.name : "You") : message.sender_name}</span>
+                      {message.body && <div className="chat-bubble"><p>{message.body}</p></div>}
+                      {message.attachment && (
+                        <button type="button" className="chat-attachment-link" onClick={() => downloadAttachment(message.attachment)}>
+                          {message.attachment.media_type?.startsWith("image/") ? <Paperclip size={15} /> : <FileText size={15} />}
+                          <span>{message.attachment.file_name}</span>
+                          <Download size={14} />
+                        </button>
+                      )}
+                      <div className="chat-bubble-time">
+                        <span>{formatMessageTime(message.created_at)}</span>
+                        {mode === "manage" && isAdmin && <button type="button" aria-label="Delete message" onClick={() => deleteMessage(message)}><Trash2 size={13} /></button>}
+                      </div>
+                    </article>
+                  );
+                })}
+                <div ref={messagesEndRef} />
+              </div>
 
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              style={{ borderRadius: "var(--radius-full)", padding: "10px 18px" }}
-              onClick={handleSendMessage}
-            >
-              <span>Send</span>
-              <Send size={14} />
-            </button>
-          </div>
+              {mode === "manage" ? (
+                <div className="chat-readonly-notice">Admin chat review is read-only. Switch to <strong>My chats</strong> to send a message from your own account.</div>
+              ) : (
+                <form className="chat-input-toolbar" onSubmit={sendMessage}>
+                  <input ref={fileInputRef} className="chat-file-input" type="file" accept={FILE_ACCEPT} onChange={selectFile} />
+                  <button type="button" className="btn btn-secondary btn-sm chat-attach-button" title="Attach a file (up to 10 MB)" aria-label="Attach a file" onClick={() => fileInputRef.current?.click()} disabled={!selectedContactId || sending}>
+                    <Paperclip size={16} />
+                  </button>
+                  <div className="chat-composer">
+                    {attachment && <div className="chat-selected-file"><Paperclip size={13} /><span>{attachment.name}</span><button type="button" aria-label="Remove attachment" onClick={() => { setAttachment(null); if (fileInputRef.current) fileInputRef.current.value = ""; }}><X size={14} /></button></div>}
+                    <input
+                      type="text"
+                      className="chat-composer-input"
+                      placeholder={selectedContact ? `Message ${selectedContact.name}…` : "Select an associate to start"}
+                      value={messageBody}
+                      maxLength={2000}
+                      onChange={(event) => setMessageBody(event.target.value)}
+                      disabled={!selectedContactId || sending}
+                    />
+                  </div>
+                  <button type="submit" className="btn btn-primary btn-sm" disabled={!selectedContactId || sending || (!messageBody.trim() && !attachment)}>
+                    <span>{sending ? "Sending…" : "Send"}</span><Send size={14} />
+                  </button>
+                </form>
+              )}
+            </>
+          ) : (
+            <div className="chat-empty-state chat-no-selection">
+              <UserRound size={28} />
+              <strong>{mode === "manage" ? "Choose an associate and conversation" : "Choose an associate to start chatting"}</strong>
+              <span>Only active staff accounts are shown.</span>
+            </div>
+          )}
         </main>
       </div>
     </div>

@@ -1,0 +1,1958 @@
+--- PAGE 1 ---
+KPR Institute of Engineering and Technology
+Question Bank for Pattern A
+Department Information Technology Semester VII
+Regulations 2021 Academic Year 2026 - 2027
+Course Code U21CSG05 Course Name Computer Networks
+Details of the Course Coordinator
+Name Dr M Ashok Kumar Faculty ID IT013
+Designation Assistant Professor Department Information Technology
+Guidelines for Pattern A Courses
+ This pattern is applicable to all UG courses under Regulations R2021 and R2025 (excluding courses
+classified under Pattern C) from the Academic Year 2026–2027 onwards.
+ For applicable courses, 30% of the Part B questions shall include questions from GATE. For GATE
+questions, include the examination name and the corresponding year (GATE-24) at the end of each question.
+ ALL Part C and 50% of Part A & B questions shall be framed to address the higher-order levels of
+Bloom’s Taxonomy specified in each course outcome.
+ Font Name & Size: Calibri (Body) & 12 Line Spacing: Single
+Unit I
+Course Outcome & Syllabus
+CO1 Summarize the network models and functionality of physical layer (Understand) U
+UNIT I INTRODUCTION & PHYSICAL LAYER
+Syllabu Network cables and Commands – Protocol layering– Layered tasks – OSI Model – TCP/IP
+s Protocol suite – Physical Layer – Performance – Transmission media – Basics of packet, circuit
+and virtual circuit switching.
+Q. No. Part – A ( 1 Mark Questions) RBT
+Which of the following best describes the primary goal of a computer network?
+To enable resource sharing and
+1 a To provide entertainment to users b R
+communication among devices
+c To replace mainframe computers d To encrypt data for security
+Identify the ONE CORRECT matching between the OSI layers and their
+corresponding functionalities as shown. (GATE CSE 2025 )
+2 U
+a (a)-(I), (b)-(II), (c)-(III) b (a)-(II), (b)-(I), (c)-(III)
+c (a)-(I), (b)-(III), (c)-(II) d (a)-(III), (b)-(II), (c)-(I)
+Which layer of the OSI model is responsible for end-to-end reliable data delivery?
+3 R
+a Network Layer b Session Layer
+c Transport Layer d Data Link Layer
+4 In the TCP/IP protocol suite, which layer corresponds to both the Session and R
+Presentation layers of the OSI model?
+a Transport Layer b Internet Layer
+1
+
+--- PAGE 2 ---
+c Application Layer d Network Access Layer
+Which switching technique establishes a dedicated path between sender and
+receiver before data transfer begins?
+5 U
+a Packet switching b Message switching
+c Circuit switching d Cell switching
+A 20 Mbps link has a one-way propagation delay of 30 ms. How many bits can be
+present on the link at any instant? (GATE 2004)
+6 Ap
+a 600,000 bits b 60,000 bits
+c 6,000,000 bits d 300,000 bits
+Which transmission medium offers the highest data rate over long distances with
+immunity to electromagnetic interference?
+7 U
+a Twisted-pair copper cable b Coaxial cable
+c Microwave link d Fiber-optic cable
+In packet switching, the datagram approach differs from the virtual-circuit approach
+in that:
+A fixed path is established before data
+8 a Each packet follows the same path b U
+transfer
+Each packet is routed Resources are reserved for the duration
+c d
+independently of the session
+Which OSI layer adds a header containing the source and destination IP addresses?
+9 a Data Link Layer b Transport Layer R
+c Network Layer d Physical Layer
+The propagation delay of a signal over a 2000 km fiber link at 2 × 10⁸ m/s is:
+10 a 5 ms b 10 ms Ap
+c 20 ms d 40 m
+Which of the following is an example of unguided (wireless) transmission media?
+11 a Coaxial cable b Optical fiber R
+c Twisted pair d Satellite microwave
+The process by which multiple protocols at one layer share the services of the layer
+below is called:
+12 R
+a Encapsulation b Multiplexing
+c Fragmentation d Routing
+In the following pairs of OSI protocol layer/sub-layer and its functionality, the
+INCORRECT pair is
+Transport layer and End-to-end process
+13 a Network layer and Routing b U
+communication
+Data Link Layer and Bit Medium Access Control sub-layer and
+c d
+synchronization Channel sharing
+In a store-and-forward packet switch, the switch must receive the entire packet
+before forwarding it. This introduces a delay known as:
+14 U
+a Propagation delay b Processing delay
+c Transmission delay d Queuing delay
+What is the transmission time for a 1,000,000-bit file over a 1 Mbps link?
+15 a 0.1 s b 1 s Ap
+c 10 s d 100 ms
+16 The OSI layer that provides services such as translation, encryption, and R
+compression is:
+a Application Layer b Session Layer
+2
+
+--- PAGE 3 ---
+c Presentation Layer d Transport Layer
+If you have 4 hops (N = 4), 15 packets (P = 15), and each packet takes 2 ms to
+transmit, what is the total transmission time in a packet-switched network (store-
+17 and-forward)? (NPTEL – 26) Ap
+a 30 ms b 36 ms
+c 32 ms d 38 ms
+Which of the following transport layer protocols is used to support electronic mail?
+[GATE CSE 2012]
+18 R
+a (IP b TCP
+c UDP d SMTP
+Which of the following is a characteristic of a virtual-circuit packet-switched
+network?
+A logical path is set up before data
+19 Each packet is routed U
+a b transfer and all packets follow the same
+independently
+path
+c No connection setup is needed d Resources are never reserved
+The protocol data unit (PDU) for the application layer in the Internet stack is [GATE
+CSE 2012]
+20 R
+a Frame b Segment
+c Message d Bit
+Q. No. PART – B ( 2 Marks Questions) RBT
+Define a computer network and list its primary goals.
+A computer network is an interconnected set of autonomous computing devices
+that
+1 R
+can exchange data and share resources.
+Primary goals: resource sharing, communication between users/processes,
+reliability through redundancy, and cost reduction via shared infrastructure.
+2 Distinguish between the OSI model and the TCP/IP protocol suite in terms of the U
+number of layers and their roles.
+Feature OSI Model TCP/IP Protocol Suite
+4 Layers
+Number of Layers 7 Layers
+A practical protocol
+A reference model that
+suite used for
+Purpose explains how network
+communication over
+communication should occur
+the Internet
+Combines Application,
+Presentation, and
+Application, Presentation, and
+Application Layer Session into a single
+Session are separate layers
+Application
+Layer
+Provides end-to-end Performs the same
+communication, segmentation, functions using protocols such
+Transport Layer
+flow control, and error as TCP
+recovery and UDP
+3
+
+--- PAGE 4 ---
+Network/Internet Network Layer handles logical Internet Layer performs
+Layer addressing and routing routing using the IP protocol
+Combined into a single
+Data Link & Separate Data Link and
+Network Access (Link)
+Physical Layers Physical layers
+Layer
+List the seven layers of the OSI model in order from bottom to top and state the
+primary function of each.
+Physical – transmits raw bits over a medium. Data Link – framing, error/flow
+3 control between adjacent nodes. Network – logical addressing and routing. R
+Transport – end-to-end reliable delivery and segmentation. Session – dialog
+control/synchronization. Presentation – translation, encryption, compression.
+Application – provides network services directly to user applications.
+Interpret the concept of protocol layering and state why it is used in network
+architecture.
+Protocol layering divides the complex task of communication into smaller,
+4 U
+independent layers, each with a well-defined function and interface to the layers
+above/below. This modularity simplifies design, allows layers to evolve
+independently, and enables interoperability between different implementations.
+Distinguish between circuit switching and packet switching with respect to path
+establishment and resource usage.
+Aspect Circuit Switching Packet Switching
+No dedicated path is
+Path A dedicated end-to-end required. Packets are
+Establishmen communication path is established routed independently and may
+t before data transmission begins. take different paths to the
+5 destination. U
+Network resources (such as Resources are shared
+bandwidth and switch capacity) dynamically among
+Resource are reserved exclusively for the multiple users. Bandwidth is
+Usage entire duration of the allocated on demand,
+communication, even during idle resulting in more efficient
+periods. utilization of the network.
+Define bandwidth and throughput, and explain how they differ in a practical
+network link.
+6 Bandwidth is the maximum theoretical data-carrying capacity of a channel U
+(bits/sec). Throughput is the actual rate of successful data delivery achieved in
+practice, which is always ≤ bandwidth due to overhead, congestion, and errors.
+Show what a virtual-circuit network is and state one real-world example of its
+use.
+A virtual-circuit network establishes a logical (not physical) path between sender
+7 U
+and receiver before data transfer, and all packets of that session follow the same
+path using a virtual-circuit identifier, without permanently reserving physical
+resources. Example: ATM networks / MPLS / Frame Relay.
+8 List any four guided transmission media and state one application of each. R
+Four guided media: (1) Unshielded Twisted Pair – LAN/Ethernet cabling; (2)
+Shielded
+Twisted Pair – noise-prone industrial LANs; (3) Coaxial cable – cable TV/broadband;
+4
+
+--- PAGE 5 ---
+(4) Optical fiber – high-speed long-haul backbone links.
+List the layers of the TCP/IP protocol suite and state the primary function of each.
+TCP/IP layers: Network Access/Link (framing, MAC addressing), Internet (IP
+9 addressing and routing), Transport (TCP/UDP – end-to-end process R
+communication),
+Application (HTTP, FTP, SMTP, DNS – user-facing network services).
+Distinguish between guided and unguided transmission media with one example
+each.
+Aspect Guided Transmission Media Unguided Transmission Media
+Signals propagate through free space
+Definitio Signals travel through a
+10 (air/vacuum) using electromagnetic U
+n physical medium (cable).
+waves.
+Optical Fiber Cable (or
+Example Radio Waves (or Microwaves, Infrared)
+Twisted Pair Cable)
+Match the OSI layers — Data Link Layer, Network Layer, Transport Layer — with
+their respective functionalities and support your matching with reasons. (GATE-
+2004)
+11 Data Link Layer → flow/error control and framing between adjacent nodes; U
+Network Layer → logical addressing and routing of packets across networks;
+Transport Layer → reliable, end-to-end delivery and segmentation between source
+and destination processes
+Identify the OSI layer responsible for: (i) flow control between adjacent nodes,
+(ii) routing of packets, and (iii) reliable end-to-end delivery. (GATE-2007)
+12 U
+(i) Flow control between adjacent nodes → Data Link Layer. (ii) Routing of packets
+→ Network Layer. (iii) Reliable end-to-end delivery → Transport Layer
+Define bandwidth-delay product and explain its significance in determining the
+number of bits that can fill a link at a given time.
+13 The Bandwidth–Delay Product (BDP) is the maximum number of bits that can be U
+present (in transit) on a communication link at any instant. It determines the
+amount of data that can fill the link and helps optimize transmission efficiency.
+Compare the OSI reference model and the TCP/IP reference model based on the
+number of layers and the scope of each layer.
+Aspect OSI Reference Model TCP/IP Reference Model
+Number 7 Layers – Physical, Data Link,
+4 Layers – Link (Network Access),
+of Network, Transport, Session,
+Internet, Transport, Application
+Layers Presentation, Application
+Layers have a broader scope.
+14 Each layer has a specific and U
+Session and Presentation
+distinct function. Session and
+functions are combined into the
+Scope of Presentation are separate layers,
+Application layer, while Physical and
+Layers providing session management,
+Data Link functions are combined
+data translation, encryption, and
+into the Link (Network Access)
+compression.
+layer.
+15 Two computers communicate using the TCP/IP protocol suite. Describe the U
+addressing mechanism used at each layer and explain why each layer requires its
+own address. (GATE-2015)
+Data Link Layer uses MAC addresses for delivery within a local network; Network
+5
+
+--- PAGE 6 ---
+Layer uses IP addresses for global routing between networks; Transport Layer uses
+port numbers to identify the specific process/application on a host; Application
+Layer uses domain names (resolved via DNS). Each layer needs its own addressing
+because each operates at a different scope — local hardware, global network, per-
+host process, and human-friendly naming respectively.
+A signal travels from London to New York and back in 120 ms over a satellite link
+42,000 km above Earth. Determine the propagation speed of the signal. (GATE-
+2016)
+Given:
+Satellite height above Earth = 42,000 km
+Signal travels London → Satellite → New York → Satellite → London
+Total round-trip time = 120 ms = 0.12 s
+A "round trip" over a satellite link means the signal makes 4 hops of the
+16 satellite height h: Ap
+London → satellite → New York (2 × h)
+New York → satellite → London (2 × h)
+So total distance traveled = 4h
+Assuming the satellite is directly above the midpoint of the path, each leg is
+approximately 42,000 km.
+Hence, the total distance travelled is:
+Propagation speed:
+A signal travels through a 2000 km cable at 2 × 10⁸ m/s. Determine the
+propagation delay. (GATE-2024)
+17 Ap
+Propagation delay = distance / speed = (2000 × 10³ m) / (2 × 10⁸ m/s) = 0.01 s
+= 10 ms.
+Data travels through 4 store-and-forward switches between source and
+destination, each link operating at rate R. If the packet size is L bits and
+propagation delay is negligible, state the total time to move the packet from
+18 source to destination. (GATE-2024) Ap
+With negligible propagation delay, the total time for store-and-forward
+transmission across 4 switches (5 links) for a single packet of L bits at rate R is:
+Total time = (number of links) × (L/R) = 5L/R.
+19 Consider a source computer (S) transmitting a file of size 106 bits to a destination Ap
+computer (D) over a network of two routers (R1 and R2) and three links (L1, L2,
+and L3). L1 connects S to R1; L2 connects R1 to R2; and L3 connects R2 to D. Let
+each link be of length 100km. Assume signals travel over each link at a speed of
+10^8 meters per second. Assume that the link bandwidth on each link is 1Mbps.
+Let the file be broken down into 1000 packets each of size 1000 bits. Find the total
+sum of transmission and propagation delays in transmitting the file from S to D.
+[GATE CSE 2012]
+For N packets over k links using store-and-forward switching:
+6
+
+--- PAGE 7 ---
+ File size = bits
+ Packet size = bits
+ Number of packets
+ Link bandwidth
+ Length of each link
+ Propagation speed
+Transmission delay is
+Propagation delay is
+Two hosts are connected through a link of bandwidth 10 Mbps and one-way
+propagation delay of 20 ms. Determine the bandwidth-delay product and explain
+its meaning in the context of flow control. (GATE-2024)
+Given
+Bandwidth (B) = 10 Mbps = 10 × 10⁶ bits/sec
+20 Ap
+One-way propagation delay (Tp) = 20 ms = 20 × 10⁻³ sec
+Bandwidth-Delay Product
+Converting to bytes (divide by 8):
+PART – C ( 14 Marks Questions)
+Q. No. No Subdivision / Maximum of Two Subdivisions (7 Marks Each) RBT
+Minimum 50% of Questions shall not contain Subdivisions
+i Describe the communication process using the TCP/IP protocol suite. U
+1
+ii Describe the communication process using the OSI Model. U
+Explain the concept of protocol layering and discuss its advantages in network
+i U
+communication
+2
+Discuss the responsibilities of the Physical Layer and explain its role in data
+ii U
+transmission.
+Explain the encapsulation and decapsulation processes in the TCP/IP protocol
+i U
+suite with a neat diagram
+3
+Explain the working principle of circuit switching and discuss its advantages and
+ii U
+limitations.
+Explain the working principle of packet switching and discuss its advantages and
+i U
+limitations.
+4
+Compare virtual circuit switching and packet switching with respect to
+ii U
+connection establishment, routing, and packet delivery
+Explain the purpose of common networking commands and discuss how they
+i U
+are used to diagnose network problems.
+5
+Discuss the significance of network standards and protocols in ensuring
+ii U
+interoperability among network device.
+6 Discuss the factors that influence network performance and explain their
+i U
+impact on communication efficiency.
+ii Compare the OSI reference model and the TCP/IP protocol suite based on their U
+7
+
+--- PAGE 8 ---
+architecture and functionalities
+Discuss the role of the Ping and Traceroute commands in diagnosing network
+i U
+connectivity issues
+7
+Describe the TCP/IP protocol suite with a neat diagram and explain the
+ii U
+functions of its layers
+Discuss the factors that influence network performance and explain their
+i U
+8 impact on communication efficiency.
+Describe the functions of network interface cards (NICs) and network cables in
+ii U
+the Physical Layer.
+Differentiate between packet switching, circuit switching, and virtual circuit
+9 U
+switching with suitable diagrams
+Explain the characteristics of twisted pair, coaxial, and optical fiber cables, and
+10 U
+compare their suitability for different networking applications.
+Describe the operation of packet-switched networks and explain why packet
+11 switching is preferred over circuit switching in modern data communication U
+networks.
+Describe the purpose and usage of common network commands (Ping, Traceroute,
+12 U
+IPConfig/IFConfig, Netstat, ARP, and NSLookup) in network troubleshooting.
+Describe the different types of transmission media and compare guided and
+13 U
+unguided media based on their characteristics and applications
+Explain the OSI reference model with a neat diagram and describe the functions of
+14 U
+each layer.
+Explain the construction, characteristics, advantages, and applications of different
+15 U
+network cables used in data communication
+Unit 2
+Course Outcome & Syllabus
+CO2 Understand Data-Link Layer Protocols and Media Access Control methods (Apply) Ap
+UNIT II DATA-LINK LAYER & MEDIA ACCESS
+Syllabu Link layer Introduction – DLC Services – Link Layer Protocols – Flow and Error Control Mechanisms –
+s HDLC – PPP – Media Access Control – Wired LANs – Ethernet – Bridges and LAN Switches – Wireless
+LANs – Bluetooth – Connecting Devices.
+Q. No. Part – A ( 1 Mark Questions) RBT
+8
+
+--- PAGE 9 ---
+The main function of the Data Link Layer is to:
+1 Provide reliable transfer of frames R
+a Route packets across networks b
+between adjacent nodes
+c Assign IP addresses to devices d Manage end-to-end connections
+Which of the following is NOT a service provided by the Data Link Layer (DLC)?
+2 a Framing b Error detection R
+c Flow control d Path selection
+In HDLC, the frame type used for data transfer is:
+3 R
+a Supervisory (S) frame b Unnumbered (U) frame
+c Information (I) frame d Management (M) frame
+Which field in PPP is used to identify the Network Layer protocol being carried?
+4 R
+a Flag field b Address field
+c Protocol field d Control field
+The sliding window protocol is used to implement:
+Flow control and error control
+5 U
+a Error detection only b
+simultaneously
+c Congestion control only d Physical layer synchronization
+In the Stop-and-Wait ARQ protocol, the sender transmits the next frame only:
+a After a fixed timeout period b After sending all frames in the window
+6 U
+After receiving acknowledgement
+c d After the receiver sends a NAK
+for the previous frame
+The CSMA/CD protocol is used in:
+7 a Token Ring networks b Ethernet (IEEE 802.3) networks R
+c Wi-Fi (IEEE 802.11) networks d Bluetooth networks
+In the Go-Back-N ARQ protocol, if the window size is N, what is the maximum
+number of outstanding (unacknowledged) frames? (GATE CSE 2007)
+8 U
+a N b N-1
+c N+1 d 2^N
+Which IEEE standard defines the Ethernet protocol?
+9 a IEEE 802.11 b IEEE 802.3 R
+c IEEE 802.15 d IEEE 802.5
+In a sliding window ARQ scheme, the transmitter's window size is N and the
+receiver's window size is M. The minimum number of distinct sequence numbers
+10 required to ensure correct operation of the ARQ scheme is? (GATE IT 2004) U
+a MN b max (M, N)
+c M + N d min (M, N)
+A bridge operates at which layer of the OSI model?
+11 a Physical Layer b Network Layer R
+c Data Link Layer d Transport Layer
+The minimum frame size in standard Ethernet (10 Mbps) is:
+12 R
+a 46 bytes b 64 byte
+c 128 bytes d 1518 bytes
+13 U
+Which multiple access method does Bluetooth use?
+9
+
+--- PAGE 10 ---
+a TDMA b FDMA
+c FHSS-CDMA d CSMA/CD
+In HDLC, which frame type is used to exchange control information?
+14 R
+a Information (I) frame b Supervisory (S) frame
+c Data (D) frame d Control (C) frame
+Which of the following is a characteristic of a LAN switch compared to a hub?
+A switch broadcasts all frames to A switch forwards frames only to the
+a b
+15 every port intended destination port U
+A switch operates at the physical A switch uses more bandwidth by
+c d
+layer only duplicating traffic
+In Selective Repeat ARQ, the receiver's window size must be at most:
+16 a 2^(n-1) b 2^n U
+c 2^n - 1 d n
+The 802.11 wireless LAN standard uses which access method as its primary MAC
+technique?
+17 U
+a CSMA/CD b CSMA/CA with DCF
+c Token Passing d Pure ALOHA
+The maximum window size for data transmission using the selective reject protocol
+with n-bit frame sequence numbers is: (GATE CSE 2005)
+18 2 n U
+a b 2n-1
+c 2n -1 d 2n-2
+Bluetooth operates in which frequency band?
+19 a 900 MHz ISM band b 2.4 GHz ISM band R
+c 5 GHz U-NII band d 60 GHz WiGig band
+The CRC (Cyclic Redundancy Check) technique in data link protocols is used for:
+20 a Flow control b Medium access control U
+c Error detection d Encryption of frames
+Q. No. PART – B ( 2 Marks Questions) RBT
+List the services offered by the Data Link Control (DLC) sublayer.
+1 Services offered by the DLC sublayer: Framing, Flow control, Error control R
+(detection and correction), and (in shared-medium links) Media/access control.
+Distinguish between connection-oriented and connectionless DLC services with
+suitable examples.
+Connection-oriented DLC service sets up a logical connection before data transfer
+2 and guarantees ordered, reliable delivery (e.g., HDLC in ABM with U
+acknowledgments).
+Connectionless DLC service sends each frame independently with no prior setup
+and no delivery guarantee (e.g., Ethernet's basic frame delivery).
+3 Show the structure of an HDLC frame and outline the purpose of each field. U
+10
+
+--- PAGE 11 ---
+HDLC frame fields: Flag (01111110, opening delimiter) – Address (identifies
+destination station) – Control (frame type: I/S/U and sequence numbers) –
+Information (user data payload, present only in I-frames) – FCS (CRC for error
+detection) – Flag (closing delimiter).
+Consider an Ethernet segment with a transmission speed of bits/sec and a
+maximum segment length of 500 meters. If the speed of propagation of the
+signal in the medium is meters/sec, then the minimum frame size (in bits)
+required for collision detection is? (GATE CSE 2024)
+Given
+Transmission speed (Bandwidth), bits/s
+Maximum segment length, m
+4 Ap
+Propagation speed, m/s
+Calculate One-Way Propagation Delay
+For CSMA/CD Ethernet:
+Substituting:
+Compare the Stop-and-Wait protocol and the Go-Back-N protocol in terms of
+efficiency and complexity.
+Stop-and-Wait: very simple, but low efficiency on high-bandwidth or long-delay
+5 links since only one frame may be outstanding at a time. U
+Go-Back-N: pipelines multiple frames using a sliding window for much higher
+efficiency, but on error it retransmits the lost frame and all frames after it, wasting
+bandwidth; it needs more buffering/complexity at the sender to track the window.
+6 Consider the transmission of data bits over a link that uses Cyclic Redundancy Ap
+Check (CRC) code for error detection. If the generator bit pattern is given to be ,
+Find the remainder bit pattern appended to the data bits before transmission?
+(GATE-2023)
+Given:
+Data = 110001011
+Generator = 1001
+1. Append 3 zeros (degree of generator = 3):
+2. Perform modulo-2 division by 1001.
+3. CRC Remainder =
+4. Transmitted Codeword =
+11
+
+--- PAGE 12 ---
+Answer: CRC remainder = .
+Summarize the key differences between CSMA/CD and CSMA/CA.
+CSMA/CD (used in wired Ethernet) transmits and simultaneously monitors the
+medium; if a collision is detected it aborts transmission and backs off, since
+7 collisions are directly detectable on a wire. U
+CSMA/CA (used in wireless 802.11) cannot reliably detect collisions in the air, so it
+proactively avoids them using techniques like RTS/CTS, inter-frame spacing, and
+random backoff before transmitting.
+A sliding window protocol uses a 3-bit sequence number. What is the maximum
+window size for Go-Back-N? Justify your answer. (GATE-2024)
+8 With a 3-bit sequence number, the sequence-number space size is 2³ = 8. For Go- Ap
+Back-N, the maximum window size = 2ⁿ − 1 = 8 − 1 = 7 frames (kept below the full
+space to avoid ambiguity between new and old frames).
+Summarize the role of the LLC (Logical Link Control) and MAC sublayers in the
+IEEE 802 architecture.
+LLC (Logical Link Control) sits above MAC, providing flow control, error control, and
+9 multiplexing of network-layer protocols, independent of the physical U
+medium/technology.
+MAC (Media Access Control) handles medium-specific access control and
+framing/addressing, e.g. CSMA/CD for Ethernet or CSMA/CA for Wi-Fi.
+Station A uses 32-byte packets to transmit messages to Station B using a sliding
+window protocol. The round-trip delay between A and B is 80 ms and the
+bottleneck bandwidth on the path between A and B is 128 kbps. What is the
+optimal window size that A should use? (GATE CS 2006 )
+Given
+Packet size = 32 bytes = bits
+Round-trip delay (RTT) = 80 ms = 0.08 s
+10 Bandwidth = 128 kbps = 128 \times 10^3) bits/s Ap
+Step 1: Calculate the Bandwidth-Delay Product (BDP)
+Step 2: Calculate the Window Size
+Final Answer
+Find the efficiency of a Stop and Wait protocol, if the transmission time for a
+frame is 20ns and the propagation time is 30ns? (ISRO CSE 2013)
+Given
+ Transmission time, ns
+ Propagation time, ns
+Formula
+11 U
+Efficiency of Stop-and-Wait protocol:
+Calculation
+Final Answer
+12 In Selective Repeat ARQ with a window size of 4, sender has frames 0, 1, 2, 3 Ap
+outstanding. Frame 1 is lost. Illustrate what happens at the sender and receiver.
+12
+
+--- PAGE 13 ---
+(GATE-2022)
+With Selective Repeat and frame 1 lost, the receiver still accepts and buffers
+frames 0, 2, and 3 as they arrive (out of order) since each has its own timer/ACK,
+and signals that frame 1 is missing (via NAK or timeout). The sender retransmits
+only frame 1; once it arrives, the receiver delivers frames 0–3 in correct order to
+the upper layer — unlike Go-Back-N, only the lost frame is resent, not the whole
+window.
+Infer the hidden terminal problem in wireless LANs and state how RTS/CTS
+mechanism addresses it.
+The hidden-terminal problem occurs when two wireless stations are both in range
+of a common access point/receiver but not in range of each other; each senses the
+13 channel idle and transmits simultaneously, causing a collision at the receiver that U
+neither sender detects.
+The RTS/CTS handshake fixes this: the sender's RTS and the receiver's CTS reply are
+both heard by all nodes within the receiver's range, causing hidden nodes to defer
+transmission for the announced duration.
+Outline the operation of a transparent bridge and how it builds its forwarding
+table.
+A transparent bridge forwards frames between LAN segments without altering
+them, and builds its forwarding table via backward learning: it records the source
+14 U
+MAC address and incoming port of every frame it sees. If the destination MAC is
+unknown, the frame is flooded to all ports except the incoming one; once learned,
+subsequent frames to that address are forwarded only on the correct port, with
+entries aging out after a timeout.
+Differentiate between a switch and a hub in terms of collision domains and
+forwarding mechanisms.
+A hub is a Physical-layer device where all ports share a single collision domain and
+15 every frame is broadcast to all ports. U
+A switch is a Data-Link-layer device where each port is its own separate collision
+domain, and frames are forwarded selectively to the correct port using a learned
+MAC-address table.
+A 1 Gbps link has a propagation delay of 10 ms. If the frame size is 1000 bits,
+calculate the bandwidth-delay product and state its significance for flow control.
+(GATE-2025)
+BDP = 1 Gbps × 10 ms = 10⁹ × 0.01 = 10⁷ bits = 10,000,000 bits. Since a single 1000-
+16 Ap
+bit frame is far smaller than the BDP, the sender needs roughly 10,000 frames
+outstanding (unacknowledged) at once to keep the link fully utilized — this dictates
+the minimum sliding-window size needed for efficient flow control on high
+bandwidth-delay links.
+Infer the piconet and scatternet topologies in Bluetooth networks.
+A piconet is a small Bluetooth network consisting of one master device and up to 7
+active slave devices sharing the same frequency-hopping channel.
+17 U
+A scatternet is formed by interconnecting multiple piconets, where a device
+participates in more than one piconet (as master in one and/or slave in another),
+linking the piconets together.
+18 Summarize the features of IEEE 802.11 wireless LAN standard and state how it U
+handles medium access.
+IEEE 802.11 defines the Physical and MAC layers for WLANs. Its primary medium-
+access method is CSMA/CA with the Distributed Coordination Function (DCF); an
+optional RTS/CTS exchange reduces hidden-terminal collisions, and successfully
+13
+
+--- PAGE 14 ---
+received frames are explicitly acknowledged at the MAC layer (unlike wired
+Ethernet).
+A 2 km long brodcast LAN has bps bandwidth and uses CSMA/CD. The signal
+travels along the wire at 2*m/s. What is the minimum packet size that can be
+used on this network? (GATE CSE 2003)
+Given
+19 bandwidth 10 Mbps, propagation speed 2×10⁸ m/s Ap
+2 km long brodcast LAN
+Propagation delay = d/t = 2000 m / (2×10⁸ m/s) = 10 µs.
+Minimum transmission time must be ≥ 2×Tp = 20 µs.
+Minimum frame size = Bandwidth × Tt = 10×10⁶ × 20×10⁻⁶ = 200 bits.
+Consider that 15 machines need to be connected in a LAN using 8-port Ethernet
+switches. Assume that these switches do not have any separate up link ports. The
+minimum number of switches needed is? (GATE CSE 2019)
+Given
+Total ports available = 8s
+Ports used for switch-to-switch links = 2(s − 1)
+Ports left over for machines = 8s − 2(s − 1) = 6s + 2
+20 U
+We need this to be at least 15:
+Since s must be a whole number:
+Answer: Minimum number of switches = 3
+PART – C ( 14 Marks Questions)
+Q. No. No Subdivision / Maximum of Two Subdivisions (7 Marks Each) RBT
+Minimum 50% of Questions shall not contain Subdivisions
+A sender transmits 12 frames using the Stop-and-Wait ARQ protocol. The
+transmission time of each frame is 2 ms, the one-way propagation delay is 8 ms,
+i and the ACK transmission time is negligible. Solve the following: Ap
+Total transmission time, Link utilization and Throughput. Suggest one suitable
+1
+protocol to improve efficiency and justify your answer.
+A Selective Repeat ARQ system uses: Window size = 4, Sequence numbers =
+ii 0–7. Frames 2 and 5 are lost during transmission. Determine the sequence of Ap
+retransmissions, acknowledgements, and the final receiver window status.
+Two routers communicate through a dedicated serial link using HDLC. Build the
+HDLC communication process by illustrating frame format, frame types, and
+i Ap
+error recovery during transmission. Explain how HDLC ensures reliable
+2 communication.
+The header of an HDLC Information frame contains a P/F bit. Under what
+ii conditions is this bit set to 1 in command and response frames? Relate your Ap
+answer to the primary-secondary station roles in HDLC.
+3 i An Internet Service Provider offers broadband connectivity to remote Ap
+customers. Recommend an appropriate point-to-point protocol and illustrate
+how authentication, configuration, and error detection are performed before
+14
+
+--- PAGE 15 ---
+data transmission
+A company needs to connect two branch offices over a serial WAN link. Identify
+ii whether PPP or HDLC is more suitable, considering authentication support, Ap
+multi-protocol encapsulation, and error handling capabilities.
+A Layer-2 switch receives frames from several hosts whose MAC addresses are
+i initially unknown. Model the MAC address learning process and explain how Ap
+the switch updates its forwarding table during communication
+4
+Consider a 10 Mbps Ethernet segment with propagation speed 2×10⁸ m/s. If
+ii the maximum segment length is 2500 m, determine the minimum frame size Ap
+needed to ensure collision detection. (GATE-2024)
+A bridge receives a frame with an unknown destination MAC address. Develop
+i Ap
+the bridge forwarding process and explain how the forwarding table is updated.
+Identify Difference between 10BASE-T, 100BASE-TX, and Gigabit Ethernet in
+5
+terms of cable type, topology, maximum segment length, and encoding
+ii Ap
+scheme. Which variant would you recommend for a high-density server farm
+and why?
+A bridge interconnects three LAN segments. The bridge receives frames from
+unknown source addresses. Solve the frame forwarding process by constructing
+i Ap
+the bridge forwarding table after multiple frame transmissions. Illustrate how
+6 filtering and forwarding decisions are made.
+In a campus network with four switches interconnected in a loop, identify how
+ii the Spanning Tree Protocol (STP) prevents broadcast storms. Describe the roles Ap
+of Root Bridge, Designated Port, and Root Port.
+A receiver detects that Frame 4 is lost during transmission. Construct the
+i sequence of frame transmission and acknowledgements using the Go-Back-N Ap
+ARQ protocol.
+7
+A wireless LAN uses CSMA/CA with a DIFS of 50 μs and a SIFS of 10 μs. Make
+ii use of the timing diagram for a data exchange using the four-way handshake Ap
+(RTS-CTS-DATA-ACK) between stations A and B with station C listening.
+An Ethernet network operates at 100 Mbps. A 1500-byte frame is transmitted
+i over a cable with a propagation delay of 10 μs. Calculate: Transmission delay Ap
+Total delay and Time taken for successful frame delivery.
+8
+A wearable health monitoring system uses Bluetooth to connect sensors and a
+smartphone. Build the Bluetooth network architecture by explaining piconet
+ii Ap
+communication, scatternet formation, and the challenges in maintaining
+communication among multiple piconets
+An office LAN with multiple users experiences repeated frame collisions during busy
+9 hours. Develop a MAC strategy using CSMA/CD to reduce collisions and improve Ap
+throughput. Illustrate the complete collision detection and recovery process.
+A sender uses Go-Back-N ARQ with a window size of 7 and a sequence number space
+of 3 bits (0–7). Frames 0, 1, 2, 3, 4, 5, 6 are sent. The receiver sends ACK 3
+(cumulative).
+10 Subsequently frame 4 times out. Show, step by step, the retransmission sequence Ap
+and
+identify all frames the sender must retransmit. Discuss efficiency improvement if
+Selective Repeat was used instead. (GATE-2023)
+11 A network administrator notices frequent transmission errors while transferring files Ap
+over a WAN.
+The transmitted data is 1010111101, and the generator polynomial is 1101.
+(a) Calculate the CRC bits and generate the transmitted frame. (6 Marks)
+15
+
+--- PAGE 16 ---
+(b) At the receiver, the seventh bit is corrupted. Show how CRC detects the error. (4
+Marks)
+(c) If checksum were used instead of CRC, discuss whether the same error would
+always be detected. Justify your answer. (4 Marks)
+A sender transmits the data 11110010 using Hamming Code with even parity.
+Perform
+the following tasks: Find the minimum number of parity bits required. Generate the
+12 Hamming code. Assume that the 6th transmitted bit is inverted. Calculate the Ap
+syndrome. Identify the error position. Correct the received code. Recover the
+original
+data
+A university Wi-Fi network experiences hidden terminal and exposed terminal
+problems. Develop a communication strategy using CSMA/CA with RTS/CTS to
+13 Ap
+improve wireless communication efficiency. Illustrate the message exchange
+sequence
+A sender transmits the binary data 1101011011 using the generator polynomial
+1011.
+(a) Generate the CRC bits using modulo-2 division. (6 Marks)
+(b) Form the transmitted codeword. (2 Marks)
+14 Ap
+(c) During transmission, the fourth bit of the codeword is altered. Verify whether the
+receiver detects the error by performing CRC checking. (4 Marks)
+(d) Explain why CRC is more effective than parity checking in detecting burst errors.
+(2 Marks)
+The following 8-bit words are transmitted:
+ 10110110
+ 01101001
+ 11011000
+15  00010111 Ap
+At the receiver, the fourth word is received as 00010110.
+1. Compute the checksum at the sender.
+2. Perform checksum verification at the receiver.
+3. State whether the error is detected with justification.
+Unit III
+Course Outcome & Syllabus
+CO3 Analyze the IP addresses and routing protocols (Analyze) An
+UNIT IIINETWORKLAYER
+Syllabu Internet Protocol – Internetworking – IPv4 – Subnetting – IPv6 – Routing Techniques: Distance vector
+s (RIP) – Link state (OSPF) – Inter – domain Routing (BGP) – Basics of IP support protocols (ARP, RARP,
+DHCP, ICMP) – Network Address Translation (NAT).
+Q. No. Part – A ( 1 Mark Questions) RBT
+Which of the following protocols is primarily responsible for logical addressing and
+routing of packets across networks?
+1 R
+a TCP b IP
+c UDP d HTTP
+16
+
+--- PAGE 17 ---
+The process of connecting two or more dissimilar networks to form a larger, unified
+network is known as:
+2 R
+a Switching b Internetworking
+c Multiplexing d Encapsulation
+In the IPv4 addressing format, the number of networks allowed under Class C
+addresses is [GATE CSE 2012]
+3 Ap
+a 2^7 b 2^21
+c 2^24 d 2^14
+Which IPv4 address class is reserved for multicast communication?
+4 R
+a Class A b Class B
+c Class C d Class D
+In subnetting, borrowing additional bits from the host portion of an address
+primarily increases the number of:
+5 U
+a Hosts per subnet b Subnets
+c Network bits in Class A only d Broadcast addresses
+Which CIDR prefix exactly represents the address range 10.12.2.0 to 10.12.3.255?
+(GATE 2024)
+6 U
+a 10.12.2.0/22 b 10.12.0.0/22
+c 10.12.2.0/24 d 10.12.2.0/23
+One of the header fields in an IP datagram is the Time to Live (TTL) field. Which of
+the following statements best explains the need for this field? ( GATE 2010 CS)
+It can be used to optimize
+7 a b It can be used to reduce delays U
+throughput
+It can be used to prevent packet
+c d It can be used to prioritize packets
+looping
+Which of the following is NOT a feature of IPv6 when compared with IPv4?
+a Larger address space b Simplified fixed header
+8 U
+Fragmentation performed by
+c d Built-in support for auto-configuration
+intermediate routers
+A machine receives an IPv4 datagram. The protocol field of the IPv4 header has the
+protocol number of a protocol X. Which ONE of the following is NOT a possible
+candidate for X? (GATE-CS-2025)
+9 U
+a Open Shortest Path First (OSPF) b Routing Information Protocol (RIP)
+Internet Group Management Internet Control Message Protocol
+c d
+Protocol (IGMP) (ICMP)
+In RIP, a hop count of 16 indicates that the destination network is:
+10 a One hop away b The default route U
+c Unreachable d Reachable via the shortest path
+How many IP addresses are available in the CIDR block 192.168.1.0/28? (GATE 2022)
+11 a 8 b 32 U
+c 16 d 64
+Which routing protocol uses distance vector routing? (GATE 2004)
+12 R
+a RIP b IS - IS
+c OSPF d BGP
+13 R
+BGP (Border Gateway Protocol) is primarily used for:
+a Intra-domain routing within an b Inter-domain routing between
+17
+
+--- PAGE 18 ---
+autonomous system autonomous systems
+c IP address subnetting d Address translation
+Which of the following is a limitation of distance-vector routing protocols such as
+RIP? (GATE 2012)
+14 a Count-to-infinity problem b Uses link-state advertisements U
+Requires complete network
+c d High memory requirement
+topology
+The Address Resolution Protocol (ARP) is used to resolve:
+15 a A domain name to an IP address b An IP address to a MAC address R
+c A MAC address to an IP address d A port number to a socket
+The Reverse Address Resolution Protocol (RARP) enables a host to obtain its:
+a Domain name b Subnet mask
+16 R
+IP address using its known MAC
+c d Default gateway address
+address
+DHCP servers listen for client requests on which well-known port?
+17 a TCP port 67 b UDP port 67 R
+c UDP port 68 d TCP port 68
+Which ICMP message is generated when a router cannot find a route to forward a
+packet toward its destination?
+18 U
+a Destination Unreachable b Echo Reply
+c Time Exceeded d Redirect
+In subnetting, a subnet mask is used for which of the following? (GATE 1997)
+Encrypting data at the network Identifying which portion of an IP
+19 a layer. b address represents the network/subnet R
+and which represents the host.
+c Assigning MAC addresses to hosts. d Deciding the routing protocol to be used
+Network Address Translation (NAT) is primarily used to:
+Translate private IP addresses to
+a b Encrypt IP packets
+20 public IP addresses R
+Resolve IP addresses to MAC
+c d Dynamically assign IP addresses to hosts
+addresses
+Q. No. PART – B ( 2 Marks Questions) RBT
+Differentiate between classful and classless IP addressing.
+Classful addressing divides addresses into fixed classes (A/B/C/D/E) based on
+leading
+1 bits, with a fixed network/host boundary per class, which wastes address space. U
+Classless (CIDR) addressing uses a variable-length prefix (e.g., /24) so the
+network/host boundary can be set anywhere, enabling efficient address allocation
+and route aggregation (supernetting).
+Summarize the role of internetworking devices in connecting heterogeneous
+networks into a single logical network.
+Internetworking devices (Routers) connect heterogeneous networks (networks
+2 U
+using different technologies, protocols, or media) and enable them to function as a
+single logical network. They ensure seamless communication by forwarding,
+filtering, translating, or routing data between networks.
+3 Calculate the subnet mask, number of subnets, and number of usable hosts per Ap
+18
+
+--- PAGE 19 ---
+subnet for a network using a /28 prefix.
+For a /28 prefix: subnet mask = 255.255.255.240. Host bits = 4, so usable hosts per
+subnet = 2⁴ − 2 = 14. If borrowed from a /24 base network, the number of subnets
+created = 2⁴ = 16
+A Class C network 192.168.10.0/24 is to be subnetted to support 6 subnets with
+at
+least 25 hosts each. Determine a suitable subnet mask and the resulting number
+of usable hosts per subnet. (GATE-2023)
+4 Ap
+Need ≥25 usable hosts per subnet ⇒ host bits h must satisfy 2ʰ − 2 ≥ 25 ⇒ h = 5
+(2⁵−2 = 30).
+This gives a /27 mask (255.255.255.224), leaving 3 borrowed bits for subnets = 2³
+= 8 subnets (≥ the required 6), each with 30 usable hosts.
+Compare the IPv4 and IPv6 header formats with respect to header length,
+number
+of fields, and overall design philosophy.
+IPv4 header: minimum fixed 20 bytes, about 13 fields, supports fragmentation at
+5 intermediate routers, includes a header checksum, uses 32-bit addressing. U
+IPv6 header: fixed 40 bytes, simplified to 8 fields (extra features moved to optional
+extension headers), no router-level fragmentation (relies on Path MTU Discovery),
+no header checksum, and uses 128-bit addressing — an overall design shift toward
+a streamlined, fast-processing base header.
+Differentiate public IP addresses and private IP addresses with suitable
+examples.
+Public IP addresses are globally unique and routable on the Internet (e.g., 8.8.8.8).
+6 Private IP addresses are used only within a local/organizational network, drawn U
+from
+reserved ranges (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, e.g., 192.168.1.1), are
+not globally routable, and require NAT to reach the Internet.
+Differentiate Fixed Length Subnet Masking (FLSM) and Variable Length Subnet
+Masking (VLSM).
+FLSM assigns every subnet the same fixed-size block (identical subnet mask), which
+7 is simple but wastes addresses when host requirements vary across subnets. VLSM U
+allows different subnet masks sized to each subnet's actual host requirement,
+giving
+much more efficient address utilization at the cost of more complex planning.
+Outline the Split Horizon technique used in RIP to reduce the likelihood of
+routing
+loops.
+Split Horizon prevents a router from advertising a route back out on the same
+8 U
+interface through which that route was originally learned. This stops an immediate
+neighbor from believing it has a valid alternate path back through that router,
+reducing (though not completely eliminating) routing loops and the count-to
+infinity problem in RIP.
+9 A routing table has the following entries: (GATE 2012) Ap
+128.96.170.0/23→Interface0
+128.96.168.0/23→Interface1
+128.96.166.0/23→Interface2
+Default → Interface4
+A packet arrives with destination address 128.96.171.92. Which interface will be
+used?
+19
+
+--- PAGE 20 ---
+128.96.170.0/23 covers the address range 128.96.170.0 –128.96.171.255 (a /23 spans two
+class-C-sized blocks). Since 128.96.171.92 falls within this range, the packet is forwarded
+out Interface0.
+Outline the three main phases of OSPF route computation.
+OSPF route computation proceeds in three main phases: (1) Neighbor discovery
+and
+adjacency formation via the Hello protocol; (2) Link-state database synchronization
+10 U
+— flooding and exchanging Link-State Advertisements (LSAs) to build an identical
+topology database on all routers; (3) Shortest-path computation using Dijkstra's
+SPF
+algorithm on the link-state database to build the routing table.
+Justify why BGP is classified as a path vector protocol rather than a conventional
+distance vector protocol.
+BGP is a path-vector protocol because each route advertisement carries the
+complete AS-PATH — the full sequence of autonomous systems the route has
+11 Ap
+traversed — rather than just a distance metric as in classic distance-vector
+protocols. This lets routers directly detect loops (by seeing their own AS number)
+and apply policy-based route selection, which pure distance-vector protocols
+cannot do.
+Outline how the AS-PATH attribute in BGP is used to detect and prevent routing
+loops between autonomous systems.
+When a BGP router receives a route advertisement, it checks whether its own AS
+12 U
+number already appears in the AS-PATH attribute. If it does, the router rejects that
+route, since accepting it would create a routing loop back through its own AS —
+this is how AS-PATH prevents inter-AS routing loops.
+Show the sequence of ARP request and reply messages exchanged when a host
+sends a packet to another host on the same LAN for the first time.
+Host A broadcasts an ARP Request ("Who has IP X?") to all hosts on the LAN.
+13 Host B, recognizing its own IP in the request, sends a unicast ARP Reply back to U
+Host A containing its MAC address.
+Host A caches this IP-to-MAC mapping in its ARP cache and can now send the
+packet directly to B's MAC address
+Interpret the significance of hop count in RIP.
+Hop count in RIP represents the number of routers a packet must cross to reach a
+14 destination network, and is RIP's sole routing metric — lower hop count is U
+preferred. A hop count of 16 is treated as infinity (unreachable), which limits RIP's
+usable network diameter to 15 hops.
+Outline the process used by DHCP for dynamic IP address allocation.
+DHCP uses the DORA process: Discover (client broadcasts DHCPDISCOVER) → Offer
+15 (server responds with DHCPOFFER proposing an IP) → Request (client broadcasts U
+DHCPREQUEST accepting an offer) → Acknowledge (server confirms with
+DHCPACK, finalizing the lease).
+Justify why ICMP is regarded as a helper protocol to IP rather than a fully
+independent network layer protocol.
+ICMP is regarded as a helper protocol because it does not carry user application
+16 data; instead, it is encapsulated within IP packets themselves and exists solely to Ap
+report errors and diagnostic conditions about IP packet delivery (e.g., destination
+unreachable, TTL expired) back to the source — supporting IP's operation rather
+than functioning as an independent, self-sufficient service.
+17 Show how the traceroute utility uses the TTL field of IP packets together with U
+20
+
+--- PAGE 21 ---
+ICMP Time Exceeded messages to discover the path to a destination. (GATE-2024)
+Traceroute sends successive probe packets with an incrementing TTL, starting at 1.
+Each router that decrements the TTL to 0 discards the packet and returns an ICMP
+Time Exceeded message identifying itself.
+The sender increases the TTL by 1 and repeats, so each successive probe reveals
+the next hop, until the destination itself replies, thus mapping the complete path
+hop-by-hop.
+Differentiate between Static NAT, Dynamic NAT, and Port Address Translation
+(PAT).
+Static NAT: a permanent one-to-one mapping between one private IP and one
+specific public IP.
+18 Dynamic NAT: private IPs are mapped on demand to any available address from a U
+pool of public IPs.
+PAT (NAT overload): many private IPs are mapped to a single public IP,
+distinguished by unique port numbers — the most common form used in
+home/office routers
+A subnet has been assigned a subnet mask of 255.255.255.192. Find the
+maximum number of hosts that can belong to this subnet? (GATE IT 2004 )
+19 Ap
+255.255.255.192 = /26, giving 6 host bits.
+Maximum hosts = 2⁶ − 2 = 62.
+Interpret the importance of the default gateway in IP communication.
+The default gateway is the router interface to which a host sends any packet
+20 destined for a network outside its own local subnet. Without a default gateway, a U
+host could only communicate with devices on its own local LAN and could not
+reach the Internet or other subnets.
+PART – C ( 14 Marks Questions)
+Q. No. No Subdivision / Maximum of Two Subdivisions (7 Marks Each) RBT
+Minimum 50% of Questions shall not contain Subdivisions
+Analyze the subnetting requirements for a university with 25 departments, each
+i An
+requiring at least 50 hosts, using the network 10.10.0.0/16.
+1
+Analyze the address block 172.20.0.0/16 and design a VLSM scheme for
+ii An
+departments requiring 120, 60, 30, 15, and 10 hosts.
+Given the following network:
+A --2-- B
+| / |
+5 1 |
+i An
+| / |
+2 C --2-- D
+Determine the shortest path from Router A to all other routers using Dijkstra's
+Algorithm.
+An IPv4 packet of 5000 bytes is transmitted over links with MTU values of 1500
+ii bytes and 620 bytes. Determine the fragmentation process at each router and An
+compute the fragment sizes and offsets.
+3 Analyze the DHCP message exchange (Discover, Offer, Request,
+i An
+Acknowledgement) when a client joins a network for the first time.
+21
+
+--- PAGE 22 ---
+A host wants to send a packet to 192.168.10.25, but no corresponding MAC
+ii address exists in its ARP cache. Construct the sequence of ARP messages An
+exchanged until the packet is successfully transmitted
+An IP datagram of size 5000 bytes (including 20-byte header) is to be
+transmitted over a network with MTU of 1500 bytes. Show the fragmented
+i An
+packets with their Identification, MF flag, and Fragment Offset values. Confirm
+4 that reassembly produces the original datagram.
+Compare IPv4 and IPv6 with respect to: header format, addressing scheme,
+ii fragmentation, checksum, support for QoS, and transition mechanisms. An
+Tabulate your comparison.
+An organization has 300 private hosts sharing 10 public IPv4 addresses.
+i Determine how Dynamic NAT allocates addresses and identify the hosts that An
+cannot access the Internet simultaneously.
+A BGP router receives the following routes for the same destination network:
+Route AS Path
+100 200
+5 R1
+300
+ii R2 100 400 An
+100 500
+R3
+600
+Determine the preferred route based on the AS-Path attribute and justify your
+answer.
+Three private hosts access the Internet using a NAT router with the public IP
+address 203.0.113.10.
+Construct the NAT translation table for the following hosts:
+Private IP Source Port
+i An
+192.168.12 5001
+192.168.13 5002
+192.168.14 5003
+6
+Five internal hosts simultaneously access the same web server through Port
+Address Translation (PAT).
+Determine:
+ii An
+(a)Number of public IP addresses required (3)
+(b)Number of translated port numbers (2)
+(c)Final PAT translation entries (2)
+A router receives conflicting routing information from neighboring routers in a
+i RIP network. Analyze the count-to-infinity problem and explain how split An
+7 horizon and poisoned reverse overcome the issue.
+A host fails to communicate because of an incorrect ARP cache entry. Analyze
+ii An
+the communication process and explain how ARP resolves the issue.
+An organization is assigned the network 192.168.20.0/24. It requires subnets for
+i 50, 25, and 10 hosts. Determine the subnet address, subnet mask, valid host An
+range, and broadcast address for each subnet using VLSM
+8
+A user reports that a website cannot be reached even though the destination
+ii network is active. Analyze the ICMP messages generated and identify the An
+possible cause of the failure.
+9 Consider a simple graph with unit edge costs. Each node in the graph represents a An
+22
+
+--- PAGE 23 ---
+router. Each node maintains a routing table indicating the next hop router to be
+used to relay a packet to its destination and the cost of the path to the destination
+through that router. Initially, the routing table is empty. The routing table is
+synchronously updated as follows. In each updated interval, three tasks are
+performed. (GATE IT 2005)
+i. A node determines whether its neighbors in the graph are accessible. If so, it sets
+the tentative cost to each accessible neighbor as 1. Otherwise, the cost is set to .
+ii. From each accessible neighbor, it gets the costs to relay to other nodes via that
+neighbor. (as the next hop).
+iii. Each node updates its routing table based on the information received in the
+previous two steps by choosing the minimum cost.
+For the graph given above, possible routing tables for various nodes after they have
+stabilized, are shown in the following options. Identify the correct table.
+Consider a network with 6 routers R1 to R6 connected with links having weights as
+shown in the following diagram (GATE CSE 2010)
+10 An
+All the routers use the distance vector-based routing algorithm to update their
+routing
+tables. Each router starts with its routing table initialized to contain an entry for each
+neighbour with the weight of the respective connecting link. After all the routing
+tables stabilize, how many links in the network will never be used for carrying any
+data?
+Determine an appropriate VLSM addressing scheme for the network 192.168.20.0/24
+to support subnets requiring 60, 30, 14, and 6 hosts. Show the subnet address,
+11 An
+subnet
+mask, usable host range, and broadcast address for each subnet.
+12 A company has been assigned 192.168.50.0/24. Determine a suitable subnetting An
+plan
+23
+
+--- PAGE 24 ---
+to support 10 departments, each requiring at least 20 hosts. Justify the selected
+subnet mask.
+A company with 500 employees uses private IPv4 addressing. Analyze the suitability
+13 of Static NAT, Dynamic NAT, and PAT, and recommend the most appropriate NAT An
+technique with justification.
+Determine a suitable subnetting scheme for the network 192.168.200.0/24 to
+14 support 6 departments, each requiring 40 hosts. Calculate the subnet mask, network An
+ID, broadcast address, and valid host range for each subnet.
+For the network given in the figure below, the routing tables of the four nodes A, E,
+D and G are shown. Suppose that F has estimated its delay to its neighbors, A, E, D
+and G as 8, 10, 12 and 6 msecs respectively and updates its routing table using
+distance vector routing technique. (GATE IT 2007)
+15 An
+Unit IV
+CO4 Inspect transport layer protocols and Quality of Services. (Understand) U
+UDP – TCP – Congestion Control and Resource Allocation – TCP Congestion Control –
+Syllabu
+Congestion Avoidance Mechanisms – Quality of Service – Integrated Service – Differentiated
+s
+Services – Network Traffic Analysis.
+Q. No. Part – A ( 1 Mark Questions) RBT
+With respect to a TCP connection between a client and a server, which one of the
+following statements is true? (GATE CSE 2026)
+The client and server use a two- The server cannot initiate closing of the
+1 a way handshake mechanism before b connection before the client initiates U
+the start of data transmission closing of the connection
+The TCP connection is half-duplex The client and server can initiate closing
+c d
+of the connection at the same time
+24
+
+--- PAGE 25 ---
+In TCP, the sequence number field is used to:
+2 Number each byte of data for ordered U
+a Identify the source port b
+reassembly
+c Specify the window size d Calculate the checksum
+The TCP three-way handshake sequence that correctly establishes a connection is:
+3 R
+a SYN → SYN-ACK → ACK b ACK → SYN → SYN-ACK
+c SYN → ACK → SYN-ACK d SYN-ACK → SYN → ACK
+In TCP's slow start phase, the congestion window (cwnd) grows:
+4 R
+a Linearly by 1 MSS per RTT b Exponentially by doubling each RTT
+c Multiplicatively by a factor of 0.5 d Remains constant until timeout
+Which congestion control mechanism is used in TCP after the congestion window
+exceeds the slow start threshold (ssthresh)?
+5 U
+a Slow Start b Congestion Avoidance
+c Fast Retransmit d Explicit Congestion Notification
+In TCP's fast retransmit mechanism, retransmission is triggered after receiving:
+6 U
+a One duplicate ACK b Two duplicate ACKs
+c Three duplicate ACKs d Four duplicate ACKs
+The Random Early Detection (RED) algorithm is a:
+Queue management algorithm
+7 Routing algorithm for shortest path R
+a that drops packets proactively b
+computation
+before the queue is full
+c Error correction mechanism in UDP d Flow control mechanism in TCP
+Which quality of service parameter measures the variation in packet delay across a
+network?
+8 R
+a Throughput b Latency
+c Jitter d Packet Loss Rate
+In the Integrated Services (IntServ) model, which protocol is used to signal and
+reserve network resources?
+9 U
+a OSPF b BGP
+c RSVP d ICMP
+In the slow start phase of the TCP congestion control algorithm, the size of the
+congestion window (GATE CSE 2008)
+10 U
+a increases linearly b does not increase
+c increases quadratically d increases exponentially
+Consider a network that uses Ethernet and IPv4. Assume that IPv4 headers do not
+use any options field. Each Ethernet frame can carry a maximum of 1500 bytes in its
+data field. A UDP segment is transmitted. The payload (data) in the UDP segment is
+11 7488 bytes. Which ONE of the following choices has the CORRECT total number of Ap
+fragments transmitted and the size of the last fragment including IPv4 header
+a 5 fragments, 1488 bytes b 6 fragments, 108 bytes
+c 6 fragments, 116 bytes d 6 fragments, 88 bytes
+The leaky bucket algorithm for traffic shaping outputs packets at:
+12 A variable rate depending on burst U
+a b A constant rate regardless of input
+size
+c The maximum available bandwidth d A rate equal to the input arrival rate
+25
+
+--- PAGE 26 ---
+In TCP, the receiver advertises its buffer capacity using the:
+13 U
+a Sequence number field b Acknowledgment number field
+c Window size field d Urgent pointer field
+Which metric in network traffic analysis represents the maximum rate at which data
+can be transferred over a path?
+14 U
+a Latency b Bandwidth
+c Round Trip Time d Hop count
+The TCP AIMD (Additive Increase Multiplicative Decrease) algorithm increases the
+congestion window additively and decreases it by:
+15 U
+a Halving it on detecting congestion b Reducing by 1 MSS
+c Resetting to 1 MSS d Doubling it
+UDP is preferred over TCP for real-time multimedia applications primarily because:
+UDP guarantees delivery of UDP has lower overhead and avoids
+16 a b U
+packets retransmission delay
+UDP uses sequence numbers for
+c UDP supports flow control d
+ordering
+In Differentiated Services, the Per-Hop Behavior that provides a low-latency, low-
+jitter forwarding path is called:
+17 U
+a Default Forwarding (DF) b Assured Forwarding (AF11)
+c Expedited Forwarding (EF) d Best Effort
+Match the following:( GATE CSE 2018)
+18 U
+a P-II, Q-I, R-IV, S-III b P-III, Q-IV, R-II, S-I
+c P-IV, Q-I, R-II, S-III d P-IV, Q-I, R-III, S-II
+The token bucket algorithm differs from the leaky bucket algorithm in that token
+bucket:
+Only supports constant rate Allows bursts up to the token bucket
+19 a b U
+transmission size while still enforcing an average rate
+Discards all excess packets Does not allow any burstiness in
+c d
+immediately transmission
+In network traffic analysis, a flow is typically defined as a sequence of packets
+sharing the same:
+20 Source IP, destination IP, source port, U
+a Checksum value b
+destination port, and protocol
+c TTL value and packet size d Window size and sequence numbers
+Q. No. PART – B ( 2 Marks Questions) RBT
+1 Summarize the key differences between TCP and UDP in terms of connection U
+establishment, reliability, and overhead?
+TCP: connection-oriented (3-way handshake), reliable (sequence numbers, ACKs,
+26
+
+--- PAGE 27 ---
+retransmission), provides flow and congestion control, higher overhead (20-byte
+header plus connection state).
+UDP: connectionless (no handshake), unreliable/best-effort delivery, no flow or
+congestion control, lightweight (8-byte header), lower overhead and latency.
+Outline the format of the UDP header with the purpose of each field.
+UDP header fields (8 bytes total): Source Port (16 bits), Destination Port (16 bits),
+2 U
+Length (16 bits — total length of header + data), Checksum (16 bits — optional
+error detection over header and data).
+A UDP datagram has a total length of 28 bytes. How many bytes of data does it
+carry? What is the minimum and maximum data payload UDP can carry?
+3 UDP header = 8 bytes, so data carried = 28 − 8 = 20 bytes. Minimum possible data U
+payload = 0 bytes (a header-only datagram is valid). Maximum possible data
+payload = 65535 − 8 = 65527 bytes, limited by the 16-bit Length field.
+Summarize the purpose of the TCP sequence number and acknowledgment
+number fields? How do they support reliable data transfer?
+The sequence number identifies the byte-offset of the first data byte in a segment
+within the overall data stream, letting the receiver correctly order out-of-sequence
+4 U
+segments and detect duplicates or gaps.
+The acknowledgment number indicates the next byte the receiver expects
+(cumulative ACK), confirming successful receipt of prior data and triggering
+retransmission of any unacknowledged data.
+In TCP's three-way handshake, what information is exchanged during each step
+and what parameters are negotiated?
+SYN (client→server): proposes the client's initial sequence number and options
+(e.g., MSS, window scaling).
+5 SYN-ACK (server→client): the server's own initial sequence number plus an U
+acknowledgment of the client's SYN.
+ACK (client→server): acknowledges the server's SYN, completing connection
+establishment. Negotiated parameters include initial sequence numbers, MSS, and
+window scaling.
+A TCP sender has a congestion window of 8 MSS and receives three duplicate
+ACKs. What is the value of cwnd and ssthresh after fast retransmit and fast
+recovery? (GATE-2022)
+6 U
+After 3 duplicate ACKs (Fast Retransmit/Fast Recovery in TCP Reno): ssthresh is set
+to cwnd/2 = 8/2 = 4 MSS, and cwnd is reduced to ssthresh (4 MSS), after which TCP
+resumes in congestion-avoidance mode rather than restarting from slow start.
+Host A sends a UDP datagram containing 8880 bytes of user data to host B over
+an Ethernet LAN. Ethernet frames may carry data up to 1500 bytes (i.e.
+MTU=1500 bytes). Size of UDP header is 8 bytes and size of IP header is 20 bytes.
+There is no option field in IP header. How many total number of IP fragments will
+be transmitted and what will be the contents of offset field in the last fragment?
+(GATE CSE 2015)
+7 Ap
+Total UDP datagram = 8880 + 8 (UDP header) = 8888 bytes, needing IP
+fragmentation with a 1500-byte MTU (max IP data per fragment = 1500 − 20 =
+1480 bytes, a multiple of 8).
+Number of fragments = ceil(8888 / 1480) = 7 fragments.
+Data in the last fragment = 8888 − 6×1480 = 8 bytes; its Fragment Offset =
+(6×1480)/8 = 1110.
+8 Summarize the difference between flow control and congestion control in TCP? U
+How does the TCP receiver window relate to these concepts?
+27
+
+--- PAGE 28 ---
+Flow control is receiver-driven — it prevents the sender from overwhelming the
+receiver's buffer, governed by the receiver's advertised window.
+Congestion control is network/sender-driven — it prevents the sender from
+overwhelming the network itself, governed by the congestion window (cwnd),
+responding to signs of packet loss or delay. TCP's actual send window is the
+minimum of the receiver's advertised window and cwnd.
+In TCP AIMD congestion control, if ssthresh is 16 MSS and cwnd is 1 MSS at the
+start, trace the evolution of cwnd over 10 RTTs assuming no packet loss. (GATE-
+2024)
+9 With ssthresh = 16 MSS and cwnd starting at 1 MSS, slow start doubles cwnd each Ap
+RTT until it reaches ssthresh, then congestion avoidance adds 1 MSS per RTT:
+RTT1=2, RTT2=4, RTT3=8, RTT4=16 (ssthresh reached, switch to CA), RTT5=17,
+RTT6=18, RTT7=19, RTT8=20, RTT9=21, RTT10=22 MSS.
+Differentiate best-effort service and guaranteed service.
+Best-effort service offers no guarantees on delivery, delay, or bandwidth — the
+traditional Internet/IP model that simply "tries its best."
+10 U
+Guaranteed service reserves network resources in advance and provides assured
+bandwidth/delay/jitter bounds (e.g., IntServ with RSVP reservations), suited to
+applications that require strict QoS.
+A network link has a capacity of 10 Mbps. Two flows compete for this link. Using
+max-min fairness, what bandwidth is allocated to each flow if flow 1 requests 7
+Mbps and flow 2 requests 4 Mbps? (GATE-2023)
+11 Ap
+Fair share of the 10 Mbps link = 10/2 = 5 Mbps each. Flow 2 wants only 4 Mbps
+(below fair share), so it gets its full request of 4 Mbps. The remaining 6 Mbps goes
+to Flow 1 (which requested 7, so it gets min(7,6) = 6 Mbps).
+Outline the four components of QoS? Show how latency and jitter affect real-
+time applications such as VoIP.
+The four common QoS components are Bandwidth, Delay (Latency), Jitter, and
+12 Packet Loss. For VoIP, high latency causes noticeable conversational lag, while U
+jitter (variation in packet arrival delay) causes choppy or garbled audio if not
+smoothed by a playout buffer — both degrade real-time call quality even when
+raw bandwidth is sufficient.
+13 Consider an instance of TCP's Additive Increase Multiplicative Decrease (AIMD) Ap
+algorithm where the window size at the start of the slow start phase is 2 MSS
+and the threshold at the start of the first transmission is 8 MSS. Assume that a
+time-out occurs during the fifth transmission. Find the congestion window size at
+the end of the tenth transmission. [GATE CSE 2012]
+Since Slow Start is used, the window size is increased by the number of segments
+successfully sent. This happens until either the threshold value is reached or time
+out occurs. In both of the above situations AIMD is used to avoid congestion.
+If the threshold is reached, the window size will be increased linearly. If there is a
+timeout, the window size will be reduced to half. Window size for 1st transmission
+= 2 MSS
+Window size for 2nd transmission = 4 MSS
+Window size for 3rd transmission = 8 MSS threshold reached, increase linearly
+(according to AIMD)
+Window size for 4th transmission = 9 MSS
+Window size for 5th transmission = 10 MSS time out occurs, resend 5th with
+window size starts with a slow start.
+Window size for 6th transmission = 2 MSS
+28
+
+--- PAGE 29 ---
+Window size for 7th transmission = 4 MSS threshold reached,
+now increase linearly (according to AIMD) Additive Increase: 5 MSS (since 8 MSS
+isn't permissible anymore)
+Window size for 8th transmission = 5 MSS
+Window size for 9th transmission = 6 MSS
+Window size for 10th transmission = 7 MSS
+A computer on a 10Mbps network is regulated by a token bucket. The token
+bucket is filled at a rate of 2Mbps. It is initially filled to capacity with 16Megabits.
+What is the maximum duration for which the computer can transmit at the full
+14 10Mbps (GATE CS 2008) Ap
+Excess drain rate above the token-fill rate = 10 − 2 = 8 Mbps, draining the 16 Mb
+initial bucket. Time to drain = 16 Mb / 8 Mbps = 2 seconds — the maximum
+duration the computer can transmit continuously at the full 10 Mbps.
+Consider a TCP connection operating at a point of time with the congestion
+window of size 12 MSS (Maximum Segment Size), when a timeout occurs due to
+packet loss. Assuming that all the segments transmitted in the next two RTTs
+(Round Trip Time) are acknowledged correctly, the congestion window size (in
+15 Ap
+MSS) during the third RTT will be? ( GATE CSE 2024 )
+After the timeout: ssthresh = cwnd/2 = 12/2 = 6 MSS, and cwnd resets to 1 MSS
+(slow start restarts). RTT1: cwnd=1 → after success, cwnd=2. RTT2: cwnd=2 →
+after success, cwnd=4. RTT3 (third RTT): cwnd used = 4 MSS.
+Summarize the difference between the leaky bucket and token bucket traffic
+shaping algorithms? When is each more appropriate?
+Leaky bucket outputs traffic at a strictly constant fixed rate regardless of how
+16 bursty the input is — good for strict, guaranteed-rate enforcement. U
+Token bucket allows bursts up to the bucket's capacity while still enforcing a long-
+term average rate — better suited to applications (e.g., video streaming) that need
+occasional bursts but bounded average bandwidth.
+A leaky bucket has a drain rate of 2 Mbps. Packets arrive at 5 Mbps for 3 seconds,
+then stop. How many bytes are buffered at the end of 3 seconds, and how long
+does the bucket take to drain? (GATE-2026)
+17 Ap
+Excess arrival rate = 5 − 2 = 3 Mbps over 3 seconds ⇒ buffered data = 3 Mbps × 3 s
+= 9 Mb (1.125 MB) at the end of 3 seconds. Once arrivals stop, this buffered 9 Mb
+drains at the bucket's 2 Mbps rate, taking 9/2 = 4.5 seconds to fully drain.
+Summarize the metrics are used in network traffic analysis? Show how packet
+loss rate and round-trip time are measured.
+Common network traffic-analysis metrics: throughput, latency/delay, jitter, packet
+18 loss rate, and RTT. Packet loss rate = (packets sent − packets received) / packets U
+sent × 100%.
+RTT is typically measured via timestamped probes (e.g., ping), as the time between
+sending a request and receiving the corresponding reply.
+A TCP sender receives three duplicate ACKs. Identify the congestion control
+mechanism that is triggered.
+19 Three duplicate ACKs trigger TCP's Fast Retransmit mechanism — the lost segment U
+is retransmitted immediately without waiting for the retransmission timer to
+expire.
+20 Summarize the purpose of the TCP three-way handshake. U
+The three-way handshake reliably establishes a bidirectional TCP connection by
+synchronizing the initial sequence numbers of both sender and receiver,
+confirming both parties are ready to communicate, and negotiating connection
+29
+
+--- PAGE 30 ---
+parameters (e.g., MSS, window scaling) before actual data transfer begins
+PART – C ( 14 Marks Questions)
+Q. No. No Subdivision / Maximum of Two Subdivisions (7 Marks Each) RBT
+Minimum 50% of Questions shall not contain Subdivisions
+i Explain the TCP three-way handshake used for connection establishment
+1 Compare TCP and UDP based on reliability, connection establishment, flow U
+ii
+control, and applications.
+i Explain the Slow Start phase of TCP congestion control.
+2 U
+ii Compare congestion control and congestion avoidance with suitable examples.
+Explain the concept of Quality of Service (QoS) and discuss its performance
+i
+3 parameters U
+ii Describe the Integrated Services (IntServ) architecture and its operation.
+Explain the Differentiated Services (DiffServ) architecture and discuss its
+i
+advantages.
+4 U
+Discuss the importance of QoS in supporting multimedia and real-time
+ii
+applications
+Explain how the congestion window (cwnd) and threshold (ssthresh) are used in
+i
+TCP congestion control.
+5 U
+Discuss the operation of the leaky bucket and token bucket algorithms as
+ii
+congestion avoidance mechanisms
+Describe the Additive Increase Multiplicative Decrease (AIMD) mechanism used U
+i
+6 in TCP congestion control.
+ii Discuss the resource reservation process in Integrated Services (IntServ).
+Explain the importance of QoS mechanisms in supporting Voice over IP (VoIP) U
+i
+7 and video conferencing applications
+ii Explain the relationship between flow control and congestion control in TCP
+Describe the services provided by the Transport Layer for end-to-end
+i
+communication
+8 U
+Discuss the significance of sequence numbers and acknowledgements in TCP
+ii
+communication.
+U
+Explain the features and services provided by the User Datagram Protocol (UDP)
+9
+with suitable applications
+U
+Describe the features and operation of the Transmission Control Protocol (TCP) and
+10
+explain its services
+U
+Explain the TCP connection establishment and connection termination processes
+11
+with suitable diagrams.
+U
+Explain the concept of congestion control and discuss its importance in computer
+12
+networks.
+U
+Explain the working of TCP congestion control and discuss the functions of Slow
+13
+Start, Congestion Avoidance, Fast Retransmit, and Fast Recovery.
+U
+Explain the various congestion avoidance mechanisms used in computer networks
+14
+and discuss their significance.
+15 Describe the techniques used in network traffic analysis and explain their Ap
+30
+
+--- PAGE 31 ---
+applications in network management.
+Unit V
+Course Outcome & Syllabus
+CO5 Interpret the significance of different application layer protocols (Understand). U
+UNIT V APPLICATIONLAYER
+Syllabu
+Domain Name System (DNS) – Electronic Mail (SMTP, MIME, IMAP) –Telnet – File Transfer (FTP)
+s
+– REST– WWW (HTTP, HTTPS) – Multimedia.
+Q. No. Part – A (1 Mark Questions) RBT
+Match the following: ( GATE CS 2007)
+(P) SMTP (1) Application layer
+(Q) BGP (2) Transport layer
+(R) TCP (3) Data link layer
+1 U
+(S) PPP (4) Network layer
+(5) Physical layer
+a P - 2 Q - 1 R - 3 S - 5 b P - 1 Q - 4 R - 2 S - 5
+c P - 2 Q - 4 R - 1 S - 3 d P - 1 Q - 4 R - 2 S - 3
+Consider different activities related to email. (GATE 2011 CS)
+m1:Send an email from a mail client to mail server
+m2:Download an email from mailbox server to a mail client
+2 m3:Checking email in a web browser U
+Which is the applicable level protocol user in each activity?
+a m1:POP, m2:SMTP, m3:IMAP b m1:SMTP, m2:POP, m3:HTTP
+c m1:SMTP, m2:FTP, m3:HTTP d m1:HTTP, m2:SMTP, m3:POP
+The DNS maps the IP address to (ISRO CSE 2015)
+3 R
+a A binary address as strings b A hexadecimal address
+c A n alphanumeric address d A hierarchy of domain names
+Suppose you are browsing the world wide web using a web browser and trying to
+access the web servers. What is the underlying protocol and port number that are
+4 being used? (ISRO CSE 2014) U
+a UDP, 80 b TCP, 80
+c UDP, 25 d TCP, 25
+Identify the correct order in which the following actions take place in an interaction
+between a web browser and a web server. (GATE CSE 2014)
+1. The web browser requests a webpage using HTTP.
+2. The web browser establishes a TCP connection with the web server.
+5 U
+3. The web server sends the requested webpage using HTTP.
+4. The web browser resolves the domain name using DNS.
+a 4,2,1,3 b 4,1,2,3
+c 1,2,3,4 d 2,4,1,3
+6 U
+Which of the following is TRUE about FTP data transfer? (GATE 2014)
+It uses the same connection for Data is always encrypted before
+a b
+control and data. transfer.
+31
+
+--- PAGE 32 ---
+FTP uses UDP for data transfer It uses a separate data connection on
+c d
+port.
+Which one of the following uses UDP as the transport protocol? (GATE 2007)
+7 R
+a SMTP b DNS
+c Telnet d HTTP
+Which IMAP feature distinguishes it from POP3 in terms of email management?
+IMAP downloads and deletes
+a b IMAP supports only plain text messages
+8 emails from the server U
+IMAP allows emails to remain on
+c the server and be organized into d IMAP uses port 25 for communication
+folders
+Telnet operates at which layer of the OSI model?
+9 R
+a Transport Layer b Network Layer
+c Application Layer d Data Link Layer
+In FTP, which mode does the client initiate both the control and data connections?
+10 U
+a Active b Passive mode
+c Extended passive mode d Secure mode
+Which one of the following is not a client server application? (GATE CSE 2010)
+11 R
+a Ping b Web browsing
+c E-mail d Internet chat
+Which HTTP method in REST is used to update an existing resource partially?
+12 U
+a PUT b POST
+c PATCH d DELETE
+Which constraint of REST architecture requires the server to not store any client
+session state between requests?
+13 U
+a Uniform interface b Statelessness
+c Layered system d Code on demand
+Which HTTP status code indicates that the requested resource has been
+permanently moved to a new URL?
+14 R
+a 200 b 301
+c 404 d 500
+HTTPS secures HTTP communication by using which protocol underneath?
+15 R
+a TLS/SSL b SSH
+c IPSec d S/MIME
+Which HTTP version introduced multiplexing to allow multiple requests over a single
+TCP connection?
+16 R
+a HTTP/1.0 b HTTP/1.1
+c HTTP/2 d HTTP/3
+Which protocol is primarily used for streaming multimedia content over the internet
+in real-time?
+17 R
+a FTP b SMTP
+c RTP d IMAP
+18 R
+In multimedia networking, what does the term 'jitter' refer to?
+a Loss of data packets in transit b Variation in packet delay in a network
+32
+
+--- PAGE 33 ---
+c Total round-trip time for a packet d Bandwidth of the network channel
+Which of the following codecs is commonly used for audio compression in internet
+multimedia applications?
+19 R
+a MP3 b JPEG
+c GIF d PNG
+What is the role of RTSP (Real Time Streaming Protocol) in multimedia
+communication?
+Encrypts multimedia data during Compresses video files before
+a b
+20 transmission transmission U
+Manages the establishment and
+Assigns IP addresses to multimedia
+c control of media streaming d
+servers
+sessions
+Q. No. PART – B ( 2 Marks Questions) RBT
+Consider the resolution of the domain name www.example.com by a DNS
+resolver. Assume that no resource records are cached anywhere in the DNS
+system and that the iterative query mechanism is used for name resolution.
+Determine the number of DNS query-response pairs required to completely
+resolve the domain name. (GATE-2023)
+Since iterative DNS resolution is used and no records are cached, the resolver
+contacts each DNS server in the hierarchy.
+1. Resolver → Root DNS Server
+o Gets the address of the .com TLD server.
+1 AP
+o 1 query-response pair
+2. Resolver → .com TLD DNS Server
+o Gets the address of the authoritative DNS server for example.com.
+o 1 query-response pair
+3. Resolver → Authoritative DNS Server (example.com)
+o Gets the IP address of www.example.com.
+o 1 query-response pair
+Total query-response pairs
+Outline the significance of the TTL (Time-To-Live) field in a DNS resource record,
+and how does it influence the behaviour of DNS caching?
+The DNS TTL field specifies how long (in seconds) a resolver or caching server may
+2 keep and reuse that record before it must discard it and re-query the authoritative U
+server.
+A short TTL keeps data fresher but increases DNS query traffic; a long TTL reduces
+traffic but risks serving stale data if the record changes.
+Differentiate between authoritative and non-authoritative DNS responses. Under
+what conditions does a resolver return a non-authoritative answer?
+An authoritative response comes directly from a server that officially manages the
+zone/domain data, so it is guaranteed current and correct.
+3 U
+A non-authoritative response comes from a resolver answering out of its own
+cache rather than the original zone's authoritative server — this occurs whenever a
+resolver serves a previously cached record instead of forwarding the query
+onward.
+4 A DNS zone file contains multiple NS records for a domain. Summarize the U
+33
+
+--- PAGE 34 ---
+purpose of having multiple NS records, and how does DNS handle redundancy
+through them?
+Multiple NS records for a domain provide redundancy (if one name server is
+unreachable, others can still answer queries) and distribute query load across
+several servers, together improving the reliability and availability of DNS resolution
+for that domain.
+SMTP is a push protocol while IMAP is a pull protocol. Justify this statement with
+reference to the roles of the Mail Transfer Agent (MTA) and Mail User Agent
+(MUA). (GATE-2022)
+SMTP is a push protocol: the sending Mail Transfer Agent (MTA) actively initiates a
+5 connection and pushes outgoing mail to the receiving mail server, without any U
+action from the recipient.
+IMAP is a pull protocol: the recipient's Mail User Agent (MUA) initiates a
+connection to the mail server and pulls/accesses messages from the mailbox
+whenever the user chooses to check mail.
+A user attaches a PDF file to an email. Show how MIME encodes this attachment so
+that it can be transmitted using SMTP, which supports only 7-bit ASCII.
+MIME encodes the binary PDF using an encoding scheme such as Base64,
+6 converting the binary data into 7-bit-ASCII-safe text suitable for SMTP transport. U
+MIME header fields (Content-Type, Content-Transfer-Encoding) describe the
+attachment's type and encoding, allowing the receiving client to correctly decode
+and reconstruct the original binary file.
+Differentiate between persistent and non-persistent HTTP connections.
+Persistent HTTP reuses a single TCP connection for multiple requests/responses,
+7 reducing connection-setup overhead (the default in HTTP/1.1). U
+Non-persistent HTTP opens and closes a new TCP connection for every individual
+object requested, incurring higher overhead (the default behavior in HTTP/1.0).
+Differentiate between POP3 and IMAP.
+POP3 downloads emails to a single client and typically deletes them from the
+8 server afterward, with no folder synchronization. U
+IMAP keeps emails stored on the server, supports multiple folders, and allows
+synchronized access from multiple devices simultaneously.
+Identify the role of the recursive resolver in the DNS lookup process.
+A recursive resolver receives the client's DNS request, queries other DNS servers as
+9 U
+needed to fully resolve the domain name, caches the result, and returns the
+corresponding IP address to the client.
+In FTP active mode, the server initiates the data connection. Outline the security
+concern this raises with modern firewalls, and Sow how passive mode addresses
+this concern. (GATE-2024)
+In FTP active mode, the server must open an inbound connection to a dynamic port
+10 on the client for data transfer; client-side firewalls/NAT commonly block such U
+unsolicited inbound connections, causing failures.
+Passive mode solves this because the client initiates both the control and the data
+connections itself (the server just listens on a port it advertises), avoiding the need
+for any inbound connection through the firewall.
+Differentiate between Telnet and SSH.
+Telnet transmits all data, including login credentials, in plaintext, making it
+11 U
+insecure. SSH encrypts the entire session, including authentication, providing a
+secure channel for remote login and administration.
+12 Differentiate the roles of SMTP and IMAP in email communication. U
+34
+
+--- PAGE 35 ---
+SMTP is used to send/relay email from a client to a server or between mail servers
+(a push protocol).
+IMAP is used by the client to retrieve, read, and manage email stored on the
+server, including folder organization and multi-device synchronization (a pull
+protocol).
+FTP establishes two separate TCP connections. Identify the purpose of each
+connection.
+FTP's control connection (port 21) carries commands and status responses for the
+13 entire session. U
+Its separate data connection (port 20 in active mode, or a negotiated port in
+passive mode) is opened only to carry the actual file data for a transfer, and is
+closed once that transfer completes.
+Differentiate recursive and iterative DNS queries with respect to the
+responsibility of resolving the requested domain name.
+In a recursive DNS query, the queried server takes full responsibility for obtaining
+the complete answer itself (querying further servers if needed) and returns the
+14 U
+final result.
+In an iterative query, the queried server returns its best-known answer or a referral
+without querying further, leaving the requester to continue contacting subsequent
+servers itself.
+Outline the statelessness constraint of REST and its impact on server scalability
+and session management.
+15 The statelessness constraint requires every REST request to be self-contained. This U
+improves scalability, reliability, and load balancing, while shifting session
+management responsibility from the server to the client.
+Differentiate RESTful web services from traditional web services using two
+characteristics.
+RESTful services use standard HTTP methods (GET, POST, PUT, DELETE) for CRUD
+16 operations on URI-based resources, are stateless, and typically use lightweight U
+JSON/XML data.
+SOAP-based web services use XML messages with WSDL contracts, support
+complex transactions and sessions, but are more heavyweight.
+Assume that a user requests a web page from a web server using a web browser.
+Initially, the browser cache is empty, and the browser is configured to use non-
+persistent HTTP. The requested web page consists of one HTML document and
+five small images. Determine the minimum number of TCP connections required
+to completely download and display the web page. (GATE CSE 2020 )
+17 Ap
+In non-persistent HTTP, each object requires a separate TCP connection.
+ HTML page → 1 TCP connection
+ 5 images → 5 TCP connections
+Total TCP Connections
+Identify the attack in which a DNS server accepts and stores incorrect DNS
+information from a host that is not authorized to provide it. ( ISRO CSE 2016 )
+When a DNS server accepts and stores false or unauthorized DNS information from
+18 R
+a host that is not authoritative for that domain, it is called DNS cache poisoning (or
+DNS spoofing). This causes users to be redirected to incorrect or malicious IP
+addresses.
+19 During a live video conference, users experience irregular delays even though Ap
+bandwidth is sufficient. Identify the QoS parameter responsible.
+35
+
+--- PAGE 36 ---
+Jitter is the QoS parameter that represents variations in packet arrival time. Even
+with sufficient bandwidth, high jitter can cause choppy or distorted real-time audio
+and video communication.
+A client can access a website using its IP address but not its domain name.
+Identify the application layer service responsible for this issue and justify your
+answer.
+The issue lies with the DNS (Domain Name System), the application-layer service
+responsible for translating domain names (e.g., www.example.com) into IP
+addresses.
+20 Ap
+Justification:
+Since the client can access the website using its IP address, the web server and
+network connectivity are functioning correctly.
+Failure to access the site using its domain name indicates that the DNS service is
+unable to resolve the domain name to its corresponding IP address.
+This can occur due to a misconfigured, unreachable, or malfunctioning DNS server.
+PART – C ( 14 Marks Questions)
+Q. No. No Subdivision / Maximum of Two Subdivisions (7 Marks Each) RBT
+Minimum 50% of Questions shall not contain Subdivisions
+Explain the purpose and working of the Domain Name System (DNS). U
+i
+1
+Compare SMTP and IMAP based on their functions and applications. U
+ii
+Explain the role of the mail server and the mail user agent in an electronic mail U
+i
+2 system.
+ii Describe the working principle of the Telnet protocol and discuss its applications. U
+i Explain the operation of the File Transfer Protocol (FTP) and discuss its features. U
+3 Compare HTTP and HTTPS with respect to security, communication process, and U
+ii
+applications.
+Describe the hierarchical structure of DNS and explain the functions of its U
+i
+components
+4
+Differentiate between POP3 and IMAP with respect to message access and U
+ii
+management
+i Explain the active and passive modes of FTP communication. U
+5 Describe the REST architectural constraints and explain their significance in web U
+ii
+service design
+Explain the importance of Quality of Service (QoS) in multimedia U
+i
+communication.
+6
+Explain the sequence of protocols involved when a user accesses a website and U
+ii
+downloads a file.
+Explain how Application Layer protocols work together to provide services such U
+i
+as web browsing, file transfer, email, and multimedia communication
+7
+Describe the interaction among DNS, HTTP/HTTPS, and web browsers during U
+ii
+web page access
+Explain the different types of multimedia applications and discuss their U
+i
+communication requirements
+8
+Discuss the need for MIME in modern electronic mail systems with suitable U
+ii
+examples.
+36
+
+--- PAGE 37 ---
+U
+9
+Explain the architecture and working of the Domain Name System (DNS) with a neat
+diagram
+Describe the working of the Simple Mail Transfer Protocol (SMTP) and explain the
+10 U
+process of sending an email.
+Describe the architecture and operation of the Telnet protocol and explain its
+11 U
+applications and limitations.
+Explain the working of the File Transfer Protocol (FTP) with a neat diagram and
+12 U
+discuss its features
+Explain the concept of Representational State Transfer (REST) and discuss the
+13 U
+characteristics of RESTful web services
+Explain the architecture of the World Wide Web (WWW) and discuss the interaction
+14 U
+between web browsers and web servers
+Describe the various multimedia services supported by the Application Layer and
+15 U
+explain their communication requirements.
+E-Signature with date
+Prepared By Scrutinized By Approved By
+Dr M Ashok Kumar
+Kalaivanan K
+Dr Dr. Menaha R
+Course Coordinator
+Domain Expert HOD
+37

@@ -42,6 +42,12 @@ function AdminStaff() {
   const [form, setForm] = useState(newAccount);
   const [startDate, setStartDate] = useState(`${today.slice(0, 7)}-01`);
   const [endDate, setEndDate] = useState(today);
+  const [reportEmployee, setReportEmployee] = useState(null);
+  const [reportStartDate, setReportStartDate] = useState(`${today.slice(0, 7)}-01`);
+  const [reportEndDate, setReportEndDate] = useState(today);
+  const [reportRecords, setReportRecords] = useState([]);
+  const [reportLoading, setReportLoading] = useState(false);
+  const [reportError, setReportError] = useState("");
 
   const loadEmployees = useCallback(async () => {
     try {
@@ -155,6 +161,34 @@ function AdminStaff() {
       setExporting(false);
     }
   };
+
+  const loadIndividualReport = async (person = reportEmployee, from = reportStartDate, through = reportEndDate) => {
+    if (!person) return;
+    setReportLoading(true);
+    setReportError("");
+    try {
+      const response = await api.get(`/api/admin/staff/${person.id}/report`, {
+        params: { start_date: from, end_date: through },
+      });
+      setReportRecords(response.data.records || []);
+    } catch (requestError) {
+      setReportError(getApiErrorMessage(requestError));
+      setReportRecords([]);
+    } finally {
+      setReportLoading(false);
+    }
+  };
+
+  const openIndividualReport = (person) => {
+    setReportEmployee(person);
+    setReportStartDate(`${today.slice(0, 7)}-01`);
+    setReportEndDate(today);
+    setReportRecords([]);
+    setReportError("");
+    loadIndividualReport(person, `${today.slice(0, 7)}-01`, today);
+  };
+
+  const formatMinutes = (minutes) => `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
 
   const activeCount = employees.filter((person) => person.is_active).length;
   const refreshEmployees = () => {
@@ -274,10 +308,16 @@ function AdminStaff() {
                 {employees.map((person) => (
                   <tr key={person.id}>
                     <td data-label="Name">
-                      <strong>{person.name}</strong>
+                      <button type="button" className="staff-report-link staff-name-report-link" onClick={() => openIndividualReport(person)}>
+                        {person.name}
+                      </button>
                       {person.email && <span className="staff-admin-email">{person.email}</span>}
                     </td>
-                    <td data-label="User ID"><code>{person.user_id || "—"}</code></td>
+                    <td data-label="User ID">
+                      {person.user_id
+                        ? <button type="button" className="staff-report-link staff-user-id-report-link" onClick={() => openIndividualReport(person)}>{person.user_id}</button>
+                        : "—"}
+                    </td>
                     <td data-label="Role"><span className={`staff-role-badge ${person.role}`}>{person.role}</span></td>
                     <td data-label="Access">
                       <span className={`staff-access-badge ${person.is_active ? "active" : "inactive"}`}>
@@ -366,6 +406,65 @@ function AdminStaff() {
                 </button>
               </div>
             </form>
+          </section>
+        </div>
+      )}
+
+      {reportEmployee && (
+        <div className="modal-overlay" onMouseDown={(event) => event.target === event.currentTarget && setReportEmployee(null)}>
+          <section className="modal-dialog staff-report-modal" role="dialog" aria-modal="true" aria-labelledby="staff-report-title">
+            <div className="modal-header">
+              <div>
+                <h2 id="staff-report-title">Individual staff audit report</h2>
+                <p>{reportEmployee.name} · {reportEmployee.user_id}</p>
+              </div>
+              <button type="button" className="modal-close-btn" onClick={() => setReportEmployee(null)} aria-label="Close report">
+                <X size={18} />
+              </button>
+            </div>
+            <form className="staff-report-filters" onSubmit={(event) => { event.preventDefault(); loadIndividualReport(); }}>
+              <label className="form-group">
+                <span className="form-label">From</span>
+                <input className="form-input" type="date" value={reportStartDate} max={reportEndDate || undefined} onChange={(event) => setReportStartDate(event.target.value)} required />
+              </label>
+              <label className="form-group">
+                <span className="form-label">Through</span>
+                <input className="form-input" type="date" value={reportEndDate} min={reportStartDate || undefined} max={today} onChange={(event) => setReportEndDate(event.target.value)} required />
+              </label>
+              <button type="submit" className="btn btn-primary" disabled={reportLoading}>
+                {reportLoading ? <Loader2 className="spin" size={15} /> : <RefreshCw size={15} />}
+                <span>{reportLoading ? "Loading…" : "Load report"}</span>
+              </button>
+            </form>
+            {reportError && <div className="staff-admin-alert error" role="alert">{reportError}</div>}
+            <div className="staff-report-results">
+              {reportLoading ? (
+                <div className="staff-admin-state"><Loader2 className="spin" size={20} /> Loading staff history…</div>
+              ) : reportRecords.length === 0 && !reportError ? (
+                <div className="staff-admin-state">No attendance, work, or completed-task records in this date range.</div>
+              ) : (
+                <div className="staff-admin-table-wrap">
+                  <table className="staff-admin-table staff-report-table">
+                    <thead>
+                      <tr><th>Date</th><th>Check-in</th><th>Check-out</th><th>Attendance hours</th><th>Logged work</th><th>Work done</th><th>Completed tasks</th></tr>
+                    </thead>
+                    <tbody>
+                      {reportRecords.map((record) => (
+                        <tr key={record.date}>
+                          <td data-label="Date">{record.date}</td>
+                          <td data-label="Check-in">{record.attendance?.check_in_time || "—"}</td>
+                          <td data-label="Check-out">{record.attendance?.check_out_time || "—"}</td>
+                          <td data-label="Attendance hours">{formatMinutes(record.attendance_minutes)}</td>
+                          <td data-label="Logged work">{formatMinutes(record.work_minutes)}</td>
+                          <td data-label="Work done">{record.work_done.length ? record.work_done.join("; ") : "—"}</td>
+                          <td data-label="Completed tasks">{record.completed_tasks.length ? record.completed_tasks.join("; ") : "—"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
           </section>
         </div>
       )}

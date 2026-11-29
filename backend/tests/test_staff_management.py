@@ -14,21 +14,33 @@ from app import main as app_main
 from app.main import (
     Attendance,
     Base,
+    ChatMessage,
     Employee,
     LoginRequest,
     StaffCreateRequest,
     StaffUpdateRequest,
     Task,
+    TaskStatusEvent,
     TaskStatusUpdateRequest,
+    WorkLog,
     WorkLogCreateRequest,
+    admin_delete_chat_message,
+    admin_delete_chat_conversation,
+    admin_list_chat_messages,
     create_staff_account,
     create_work_log,
     download_staff_audit_report,
+    get_dashboard_overview,
+    get_individual_staff_report,
+    list_chat_messages,
+    list_staff_chat_contacts,
     list_staff_accounts,
     list_work_logs,
     login,
     password_hasher,
     get_today_date_str,
+    clear_activity_records,
+    send_chat_message,
     update_staff_account,
     update_task_status,
 )
@@ -229,6 +241,230 @@ def test_staff_cannot_log_work_against_another_employees_task(api):
     assert error.value.status_code == 404
 
 
+def test_admin_dashboard_overview_uses_live_accounts_attendance_and_filings(api):
+    db, staff, admin = api
+    today = get_today_date_str()
+    db.add(Attendance(
+        employee_id=staff.id,
+        date=today,
+        check_in=datetime.now(timezone.utc),
+        status="present",
+    ))
+    db.add(Task(
+        title="GST filing due today",
+        category="GST",
+        priority="High",
+        status="Pending",
+        assigned_to=staff.id,
+        assigned_by=admin.id,
+        due_date=today,
+    ))
+    db.add(Task(
+        title="Completed TDS filing",
+        category="TDS",
+        priority="Medium",
+        status="Completed",
+        assigned_to=staff.id,
+        assigned_by=admin.id,
+        due_date=today,
+    ))
+    db.commit()
+
+    overview = get_dashboard_overview(today[:7], admin, db)
+    assert overview["total_associates"] == 1
+    assert overview["associates_present"] == 1
+    assert overview["filings_due"] == 1
+    assert [event["title"] for event in overview["calendar_events"]] == [
+        "Completed TDS filing",
+        "GST filing due today",
+    ]
+
+    staff_overview = get_dashboard_overview(today[:7], staff, db)
+    assert staff_overview["total_associates"] is None
+    assert staff_overview["associates_present"] is None
+    assert staff_overview["filings_due"] == 1
+    assert [event["title"] for event in staff_overview["calendar_events"]] == [
+        "Completed TDS filing",
+        "GST filing due today",
+    ]
+    with pytest.raises(HTTPException) as invalid_month:
+        get_dashboard_overview("2026-13", admin, db)
+    assert invalid_month.value.status_code == 422
+
+
+def test_admin_individual_report_is_date_wise_and_private(api):
+    db, staff, admin = api
+    work_date = get_today_date_str()
+    task = Task(
+        title="Review GST submission",
+        category="GST",
+        priority="High",
+        status="Completed",
+        assigned_to=staff.id,
+        assigned_by=admin.id,
+        completed_at=datetime.now(timezone.utc),
+    )
+    db.add(task)
+    db.flush()
+    db.add(Attendance(
+        employee_id=staff.id,
+        date=work_date,
+        check_in=datetime.now(timezone.utc),
+        check_out=datetime.now(timezone.utc),
+        total_minutes=420,
+        status="present",
+        notes="Client review completed",
+    ))
+    db.add(WorkLog(
+        employee_id=staff.id,
+        work_date=work_date,
+        description="Prepared and reviewed filing documents",
+        minutes_spent=90,
+        task_id=task.id,
+    ))
+    db.commit()
+
+    report = get_individual_staff_report(
+        staff.id,
+        work_date,
+        work_date,
+        admin,
+        db,
+    )
+    assert report["employee"]["user_id"] == staff.user_id
+    assert len(report["records"]) == 1
+    record = report["records"][0]
+    assert record["attendance_minutes"] == 420
+    assert record["work_minutes"] == 90
+    assert "Client review completed" in record["work_done"]
+    assert "Prepared and reviewed filing documents" in record["work_done"]
+    assert record["completed_tasks"] == ["Review GST submission"]
+
+    with pytest.raises(HTTPException) as forbidden:
+        get_individual_staff_report(staff.id, work_date, work_date, staff, db)
+    assert forbidden.value.status_code == 403
+
+
+class UploadStub:
+    def __init__(self, filename, content):
+        import io
+
+        self.filename = filename
+        self.content = io.BytesIO(content)
+
+    async def read(self, size=-1):
+        return self.content.read(size)
+
+
+def test_chat_files_are_private_and_admin_can_manage_staff_conversations(api):
+    db, staff, admin = api
+    created = asyncio.run(send_chat_message(
+        recipient_id=staff.id,
+        body="Please review this file.",
+        file=UploadStub("review.pdf", b"sample pdf bytes"),
+        employee=admin,
+        db=db,
+    ))
+    message = created["record"]
+    assert message["attachment"]["file_name"] == "review.pdf"
+
+    staff_messages = list_chat_messages(admin.id, 100, staff, db)["messages"]
+    assert len(staff_messages) == 1
+    assert staff_messages[0]["body"] == "Please review this file."
+    assert list_staff_chat_contacts(staff.id, admin, db)["contacts"][0]["id"] == admin.id
+    assert [contact["id"] for contact in list_staff_chat_contacts(admin.id, admin, db)["contacts"]] == [staff.id]
+    assert admin_list_chat_messages(staff.id, admin.id, 500, admin, db)["messages"][0]["id"] == message["id"]
+
+    with pytest.raises(HTTPException) as forbidden:
+        admin_delete_chat_message(staff.id, message["id"], staff, db)
+    assert forbidden.value.status_code == 403
+
+    admin_delete_chat_message(staff.id, message["id"], admin, db)
+    assert list_chat_messages(admin.id, 100, staff, db)["messages"] == []
+
+    asyncio.run(send_chat_message(
+        recipient_id=staff.id,
+        body="Conversation to clear.",
+        file=None,
+        employee=admin,
+        db=db,
+    ))
+    admin_delete_chat_conversation(staff.id, admin.id, admin, db)
+    assert list_chat_messages(admin.id, 100, staff, db)["messages"] == []
+
+    with pytest.raises(HTTPException) as unsupported:
+        asyncio.run(send_chat_message(
+            recipient_id=staff.id,
+            body="",
+            file=UploadStub("unsafe.exe", b"no"),
+            employee=admin,
+            db=db,
+        ))
+    assert unsupported.value.status_code == 415
+
+
+def test_clean_slate_removes_activity_and_chats_but_preserves_accounts(api):
+    db, staff, admin = api
+    task = Task(
+        title="Historical task",
+        category="GST",
+        priority="Medium",
+        assigned_to=staff.id,
+        assigned_by=admin.id,
+    )
+    db.add(task)
+    db.flush()
+    db.add_all([
+        Attendance(
+            employee_id=staff.id,
+            date=get_today_date_str(),
+            check_in=datetime.now(timezone.utc),
+            status="present",
+        ),
+        WorkLog(
+            employee_id=staff.id,
+            work_date=get_today_date_str(),
+            description="Historical work",
+            task_id=task.id,
+        ),
+        TaskStatusEvent(
+            task_id=task.id,
+            task_title=task.title,
+            employee_id=staff.id,
+            changed_by=admin.id,
+            from_status="Pending",
+            to_status="Completed",
+        ),
+        ChatMessage(
+            sender_id=admin.id,
+            recipient_id=staff.id,
+            body="Historical message",
+            file_name="history.txt",
+            file_media_type="text/plain",
+            file_size=4,
+            file_data=b"data",
+        ),
+    ])
+    db.commit()
+
+    deleted = clear_activity_records(db)
+    db.commit()
+
+    assert deleted == {
+        "chat_messages": 1,
+        "task_status_events": 1,
+        "work_logs": 1,
+        "tasks": 1,
+        "attendance": 1,
+    }
+    assert db.query(Employee).count() == 2
+    assert db.query(Attendance).count() == 0
+    assert db.query(WorkLog).count() == 0
+    assert db.query(Task).count() == 0
+    assert db.query(TaskStatusEvent).count() == 0
+    assert db.query(ChatMessage).count() == 0
+
+
 def test_legacy_employee_schema_gets_stable_user_ids_and_active_flag(monkeypatch):
     engine = create_engine(
         "sqlite://",
@@ -271,7 +507,7 @@ def test_fresh_database_bootstraps_admin_from_environment(monkeypatch):
     monkeypatch.setattr(app_main, "SessionLocal", testing_session)
     monkeypatch.setenv("SMART_ASSOCIATE_BOOTSTRAP_ADMIN_ID", "first-admin")
     monkeypatch.setenv("SMART_ASSOCIATE_BOOTSTRAP_ADMIN_PASSWORD", "strong-bootstrap-password")
-    monkeypatch.delenv("SMART_ASSOCIATE_ENABLE_DEMO_ACCOUNTS", raising=False)
+    monkeypatch.setenv("SMART_ASSOCIATE_ENABLE_DEMO_ACCOUNTS", "true")
 
     async def start_application():
         async with app_main.lifespan(app_main.app):
@@ -281,6 +517,9 @@ def test_fresh_database_bootstraps_admin_from_environment(monkeypatch):
                     db,
                 )
                 assert result["user"]["role"] == "admin"
+                assert db.query(Employee).count() == 1
+                assert db.query(Attendance).count() == 0
+                assert db.query(Task).count() == 0
 
     asyncio.run(start_application())
     engine.dispose()

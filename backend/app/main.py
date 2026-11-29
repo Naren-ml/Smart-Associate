@@ -2,12 +2,14 @@ import os
 import re
 import csv
 import io
+import mimetypes
 from datetime import datetime, timedelta, timezone
 from contextlib import asynccontextmanager
+from urllib.parse import quote
 
 import jwt
 from pwdlib import PasswordHash
-from fastapi import FastAPI, Depends, HTTPException, Query, Response, status
+from fastapi import FastAPI, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel, EmailStr, Field
@@ -17,6 +19,7 @@ from sqlalchemy import (
     Boolean,
     String,
     Integer,
+    LargeBinary,
     ForeignKey,
     UniqueConstraint,
     DateTime,
@@ -259,6 +262,39 @@ class TaskStatusEvent(Base):
     from_status: Mapped[str] = mapped_column(String(30), nullable=False)
     to_status: Mapped[str] = mapped_column(String(30), nullable=False, index=True)
     changed_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False, index=True)
+
+
+class ChatMessage(Base):
+    __tablename__ = "chat_messages"
+    __table_args__ = (
+        Index("ix_chat_messages_participants_created", "sender_id", "recipient_id", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    sender_id: Mapped[int] = mapped_column(Integer, ForeignKey("employees.id", ondelete="CASCADE"), nullable=False, index=True)
+    recipient_id: Mapped[int] = mapped_column(Integer, ForeignKey("employees.id", ondelete="CASCADE"), nullable=False, index=True)
+    body: Mapped[str] = mapped_column(String(2000), nullable=False, default="")
+    file_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    file_media_type: Mapped[str | None] = mapped_column(String(150), nullable=True)
+    file_size: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    file_data: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False, index=True)
+    sender: Mapped["Employee"] = relationship(foreign_keys=[sender_id])
+    recipient: Mapped["Employee"] = relationship(foreign_keys=[recipient_id])
+
+
+def clear_activity_records(db: Session) -> dict[str, int]:
+    tables = (
+        ("chat_messages", ChatMessage),
+        ("task_status_events", TaskStatusEvent),
+        ("work_logs", WorkLog),
+        ("tasks", Task),
+        ("attendance", Attendance),
+    )
+    deleted = {}
+    for table_name, model in tables:
+        deleted[table_name] = db.query(model).delete(synchronize_session=False)
+    return deleted
 
 
 def get_db():
@@ -555,33 +591,6 @@ async def lifespan(app: FastAPI):
     db = SessionLocal()
 
     try:
-        staff_employee = None
-
-        if os.getenv("SMART_ASSOCIATE_ENABLE_DEMO_ACCOUNTS", "").lower() == "true":
-            demo_accounts = [
-                ("Demo Staff", "staff@smartassociate.com", "DEMO-STAFF", "staff"),
-                ("Priya S.", "manager@smartassociate.com", "DEMO-MANAGER", "manager"),
-                ("CA Aravind", "admin@smartassociate.com", "DEMO-ADMIN", "admin"),
-            ]
-            for name, email, user_id, role in demo_accounts:
-                employee = db.query(Employee).filter(Employee.email == email).first()
-                if employee is None:
-                    employee = Employee(
-                        name=name,
-                        email=email,
-                        user_id=user_id,
-                        password_hash=password_hasher.hash("123456"),
-                        role=role,
-                    )
-                    db.add(employee)
-                    db.commit()
-                    db.refresh(employee)
-                elif employee.user_id and employee.user_id.startswith("SA-"):
-                    employee.user_id = user_id
-                    db.commit()
-                if email == "staff@smartassociate.com":
-                    staff_employee = employee
-
         active_admin_exists = db.query(Employee).filter(
             Employee.role == "admin",
             Employee.is_active.is_(True),
@@ -609,63 +618,6 @@ async def lifespan(app: FastAPI):
             db.add(bootstrap_employee)
             db.commit()
             active_admin_exists = bootstrap_employee
-
-        if staff_employee is None:
-            staff_employee = db.query(Employee).filter(
-                Employee.email == "staff@smartassociate.com"
-            ).first()
-
-        # Seed sample records only alongside explicitly enabled demo accounts.
-        if os.getenv("SMART_ASSOCIATE_ENABLE_DEMO_ACCOUNTS", "").lower() == "true" and staff_employee:
-            existing_count = (
-                db.query(Attendance)
-                .filter(Attendance.employee_id == staff_employee.id)
-                .count()
-            )
-
-            if existing_count == 0:
-                local_now = get_local_now()
-                # Create historical records for preceding business days
-                sample_history = [
-                    (1, "09:02", "18:14", 552, "present", "Head Office • Biometric"),
-                    (2, "09:05", "18:03", 538, "present", "Head Office"),
-                    (3, "09:48", "18:20", 512, "late", "Traffic delay • Client visit"),
-                    (4, "09:01", "18:05", 544, "present", "Head Office"),
-                    (5, "09:04", "18:02", 538, "present", "Head Office"),
-                ]
-
-                local_tz = timezone(timedelta(hours=APP_TIMEZONE_OFFSET_HOURS))
-
-                for day_offset, in_time, out_time, total_mins, att_status, note in sample_history:
-                    rec_date = (local_now - timedelta(days=day_offset)).strftime("%Y-%m-%d")
-                    in_h, in_m = map(int, in_time.split(":"))
-                    out_h, out_m = map(int, out_time.split(":"))
-
-                    d_in_local = datetime.strptime(rec_date, "%Y-%m-%d").replace(
-                        hour=in_h, minute=in_m, second=0, tzinfo=local_tz
-                    )
-                    d_out_local = datetime.strptime(rec_date, "%Y-%m-%d").replace(
-                        hour=out_h, minute=out_m, second=0, tzinfo=local_tz
-                    )
-
-                    d_in_utc = d_in_local.astimezone(timezone.utc)
-                    d_out_utc = d_out_local.astimezone(timezone.utc)
-
-                    att = Attendance(
-                        employee_id=staff_employee.id,
-                        date=rec_date,
-                        check_in=d_in_utc,
-                        check_out=d_out_utc,
-                        total_minutes=total_mins,
-                        status=att_status,
-                        notes=note,
-                        created_at=d_in_utc,
-                        updated_at=d_out_utc,
-                    )
-                    db.add(att)
-
-                db.commit()
-                print("Seeded realistic historical attendance for demo staff.")
 
         print("Smart Associate database is ready.")
 
@@ -823,6 +775,312 @@ def _is_account_admin(employee: Employee) -> bool:
 def _require_account_admin(employee: Employee):
     if not _is_account_admin(employee):
         raise HTTPException(status_code=403, detail="Admin role required.")
+
+
+CHAT_MAX_FILE_BYTES = 10 * 1024 * 1024
+CHAT_ALLOWED_FILE_EXTENSIONS = {
+    ".bmp", ".csv", ".doc", ".docx", ".gif", ".jpeg", ".jpg",
+    ".pdf", ".png", ".ppt", ".pptx", ".rtf", ".txt", ".webp",
+    ".xls", ".xlsx", ".zip",
+}
+
+
+def serialize_chat_message(message: ChatMessage) -> dict:
+    return {
+        "id": message.id,
+        "sender_id": message.sender_id,
+        "sender_name": message.sender.name,
+        "recipient_id": message.recipient_id,
+        "recipient_name": message.recipient.name,
+        "body": message.body,
+        "created_at": message.created_at.isoformat(),
+        "attachment": ({
+            "file_name": message.file_name,
+            "media_type": message.file_media_type,
+            "size": message.file_size,
+            "url": f"/api/chat/attachments/{message.id}",
+        } if message.file_name else None),
+    }
+
+
+def _chat_pair_query(db: Session, first_employee_id: int, second_employee_id: int):
+    return db.query(ChatMessage).filter(or_(
+        and_(
+            ChatMessage.sender_id == first_employee_id,
+            ChatMessage.recipient_id == second_employee_id,
+        ),
+        and_(
+            ChatMessage.sender_id == second_employee_id,
+            ChatMessage.recipient_id == first_employee_id,
+        ),
+    ))
+
+
+@app.get("/api/chat/users")
+def list_chat_users(
+    employee: Employee = Depends(get_current_employee),
+    db: Session = Depends(get_db),
+):
+    users = db.query(Employee).filter(
+        Employee.id != employee.id,
+        Employee.is_active.is_(True),
+    ).order_by(Employee.name).all()
+    return {"users": [serialize_employee(item) for item in users]}
+
+
+@app.get("/api/chat/{other_employee_id}/messages")
+def list_chat_messages(
+    other_employee_id: int,
+    limit: int = Query(200, ge=1, le=500),
+    employee: Employee = Depends(get_current_employee),
+    db: Session = Depends(get_db),
+):
+    other = db.get(Employee, other_employee_id)
+    if other is None or not other.is_active or other.id == employee.id:
+        raise HTTPException(status_code=404, detail="Chat associate not found.")
+    messages = _chat_pair_query(db, employee.id, other.id).order_by(
+        ChatMessage.created_at.desc(),
+        ChatMessage.id.desc(),
+    ).limit(limit).all()
+    messages.reverse()
+    return {"messages": [serialize_chat_message(item) for item in messages]}
+
+
+@app.post("/api/chat/messages", status_code=201)
+async def send_chat_message(
+    recipient_id: int = Form(...),
+    body: str = Form(""),
+    file: UploadFile | None = File(None),
+    employee: Employee = Depends(get_current_employee),
+    db: Session = Depends(get_db),
+):
+    recipient = db.get(Employee, recipient_id)
+    if recipient is None or not recipient.is_active or recipient.id == employee.id:
+        raise HTTPException(status_code=404, detail="Chat associate not found.")
+
+    text_body = body.strip()
+    if len(text_body) > 2000:
+        raise HTTPException(status_code=422, detail="Messages cannot exceed 2000 characters.")
+
+    safe_file_name = None
+    media_type = None
+    file_data = None
+    file_size = None
+    if file is not None and file.filename:
+        raw_name = file.filename.replace("\\", "/").split("/")[-1].strip()
+        extension = os.path.splitext(raw_name)[1].lower()
+        if extension not in CHAT_ALLOWED_FILE_EXTENSIONS:
+            raise HTTPException(status_code=415, detail="This file type is not supported.")
+        safe_file_name = re.sub(r"[^A-Za-z0-9._ -]", "_", raw_name)[:255]
+        file_data = await file.read(CHAT_MAX_FILE_BYTES + 1)
+        if len(file_data) > CHAT_MAX_FILE_BYTES:
+            raise HTTPException(status_code=413, detail="Attachments cannot exceed 10 MB.")
+        file_size = len(file_data)
+        media_type = mimetypes.guess_type(safe_file_name)[0] or "application/octet-stream"
+
+    if not text_body and file_data is None:
+        raise HTTPException(status_code=422, detail="Enter a message or attach a file.")
+
+    message = ChatMessage(
+        sender_id=employee.id,
+        recipient_id=recipient.id,
+        body=text_body,
+        file_name=safe_file_name,
+        file_media_type=media_type,
+        file_size=file_size,
+        file_data=file_data,
+    )
+    db.add(message)
+    db.commit()
+    db.refresh(message)
+    return {"message": "Chat message sent.", "record": serialize_chat_message(message)}
+
+
+@app.get("/api/chat/attachments/{message_id}")
+def download_chat_attachment(
+    message_id: int,
+    employee: Employee = Depends(get_current_employee),
+    db: Session = Depends(get_db),
+):
+    message = db.get(ChatMessage, message_id)
+    if message is None or not message.file_data or not message.file_name:
+        raise HTTPException(status_code=404, detail="Attachment not found.")
+    is_participant = employee.id in (message.sender_id, message.recipient_id)
+    if not is_participant and not _is_account_admin(employee):
+        raise HTTPException(status_code=404, detail="Attachment not found.")
+    return Response(
+        content=message.file_data,
+        media_type=message.file_media_type or "application/octet-stream",
+        headers={
+            "Content-Disposition": f"attachment; filename*=UTF-8''{quote(message.file_name)}",
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "no-store",
+        },
+    )
+
+
+@app.get("/api/admin/chats/users/{staff_id}")
+def list_staff_chat_contacts(
+    staff_id: int,
+    employee: Employee = Depends(get_current_employee),
+    db: Session = Depends(get_db),
+):
+    _require_account_admin(employee)
+    staff_member = db.get(Employee, staff_id)
+    if staff_member is None:
+        raise HTTPException(status_code=404, detail="Staff account not found.")
+
+    contacts = {
+        other.id: {
+            "id": other.id,
+            "name": other.name,
+            "user_id": other.user_id,
+            "role": other.role,
+            "last_message": "",
+            "last_message_at": None,
+        }
+        for other in db.query(Employee).filter(
+            Employee.id != staff_id,
+            Employee.is_active.is_(True),
+        ).order_by(Employee.name).all()
+    }
+    messages = db.query(ChatMessage).filter(or_(
+        ChatMessage.sender_id == staff_id,
+        ChatMessage.recipient_id == staff_id,
+    )).order_by(ChatMessage.created_at.desc(), ChatMessage.id.desc()).limit(1000).all()
+    for message in messages:
+        other_id = message.recipient_id if message.sender_id == staff_id else message.sender_id
+        if other_id in contacts and contacts[other_id]["last_message_at"] is None:
+            contacts[other_id]["last_message"] = message.body or message.file_name or ""
+            contacts[other_id]["last_message_at"] = message.created_at.isoformat()
+    return {
+        "employee": serialize_employee(staff_member),
+        "contacts": sorted(contacts.values(), key=lambda item: item["name"].lower()),
+    }
+
+
+@app.get("/api/admin/chats/{staff_id}/messages/{other_employee_id}")
+def admin_list_chat_messages(
+    staff_id: int,
+    other_employee_id: int,
+    limit: int = Query(500, ge=1, le=1000),
+    employee: Employee = Depends(get_current_employee),
+    db: Session = Depends(get_db),
+):
+    _require_account_admin(employee)
+    if db.get(Employee, staff_id) is None or db.get(Employee, other_employee_id) is None:
+        raise HTTPException(status_code=404, detail="Chat associate not found.")
+    messages = _chat_pair_query(db, staff_id, other_employee_id).order_by(
+        ChatMessage.created_at.desc(),
+        ChatMessage.id.desc(),
+    ).limit(limit).all()
+    messages.reverse()
+    return {"messages": [serialize_chat_message(item) for item in messages]}
+
+
+@app.delete("/api/admin/chats/{staff_id}/messages/{message_id}")
+def admin_delete_chat_message(
+    staff_id: int,
+    message_id: int,
+    employee: Employee = Depends(get_current_employee),
+    db: Session = Depends(get_db),
+):
+    _require_account_admin(employee)
+    message = db.get(ChatMessage, message_id)
+    if message is None or staff_id not in (message.sender_id, message.recipient_id):
+        raise HTTPException(status_code=404, detail="Chat message not found.")
+    db.delete(message)
+    db.commit()
+    return {"message": "Chat message deleted."}
+
+
+@app.delete("/api/admin/chats/{staff_id}/conversations/{other_employee_id}")
+def admin_delete_chat_conversation(
+    staff_id: int,
+    other_employee_id: int,
+    employee: Employee = Depends(get_current_employee),
+    db: Session = Depends(get_db),
+):
+    _require_account_admin(employee)
+    if db.get(Employee, staff_id) is None or db.get(Employee, other_employee_id) is None:
+        raise HTTPException(status_code=404, detail="Chat associate not found.")
+    deleted = _chat_pair_query(db, staff_id, other_employee_id).delete(
+        synchronize_session=False
+    )
+    db.commit()
+    return {"message": "Chat conversation deleted.", "deleted_messages": deleted}
+
+
+@app.get("/api/dashboard/overview")
+def get_dashboard_overview(
+    month: str | None = None,
+    employee: Employee = Depends(get_current_employee),
+    db: Session = Depends(get_db),
+):
+    target_month = month or get_today_date_str()[:7]
+    if not re.fullmatch(r"\d{4}-\d{2}", target_month):
+        raise HTTPException(status_code=422, detail="month must use YYYY-MM format.")
+    try:
+        month_start = datetime.strptime(target_month, "%Y-%m")
+    except ValueError:
+        raise HTTPException(status_code=422, detail="month must be a valid calendar month.")
+    if month_start.strftime("%Y-%m") != target_month:
+        raise HTTPException(status_code=422, detail="month must be a valid calendar month.")
+    next_month = (
+        month_start.replace(year=month_start.year + 1, month=1)
+        if month_start.month == 12
+        else month_start.replace(month=month_start.month + 1)
+    )
+    start_date = month_start.strftime("%Y-%m-%d")
+    next_month_date = next_month.strftime("%Y-%m-%d")
+    today = get_today_date_str()
+
+    total_associates = None
+    present_associates = None
+    task_query = _task_scope(employee, db)
+    if _is_account_admin(employee):
+        total_associates = db.query(Employee).filter(
+            Employee.is_active.is_(True),
+            Employee.role != "admin",
+        ).count()
+        present_associates = (
+            db.query(Attendance.employee_id)
+            .join(Employee, Employee.id == Attendance.employee_id)
+            .filter(
+                Attendance.date == today,
+                Employee.is_active.is_(True),
+                Employee.role != "admin",
+            )
+            .distinct()
+            .count()
+        )
+    filings_due = task_query.filter(
+        Task.category.in_(("GST", "TDS")),
+        Task.status != "Completed",
+        Task.due_date.is_not(None),
+        Task.due_date <= today,
+    ).count()
+    open_tasks = task_query.filter(Task.status != "Completed").count()
+    calendar_tasks = (
+        task_query
+        .filter(
+            Task.category.in_(("GST", "TDS")),
+            Task.due_date >= start_date,
+            Task.due_date < next_month_date,
+        )
+        .order_by(Task.due_date.asc(), Task.title.asc())
+        .all()
+    )
+
+    return {
+        "date": today,
+        "month": target_month,
+        "total_associates": total_associates,
+        "associates_present": present_associates,
+        "filings_due": filings_due,
+        "open_tasks": open_tasks,
+        "calendar_events": [serialize_task(task) for task in calendar_tasks],
+    }
 
 
 def serialize_employee(employee: Employee) -> dict:
@@ -1296,6 +1554,102 @@ def download_staff_audit_report(
         media_type="text/csv",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+@app.get("/api/admin/staff/{staff_id}/report")
+def get_individual_staff_report(
+    staff_id: int,
+    start_date: str | None = None,
+    end_date: str | None = None,
+    employee: Employee = Depends(get_current_employee),
+    db: Session = Depends(get_db),
+):
+    _require_account_admin(employee)
+    staff_member = db.get(Employee, staff_id)
+    if staff_member is None:
+        raise HTTPException(status_code=404, detail="Staff account not found.")
+
+    start, end = _report_date_range(start_date, end_date)
+    start_local = datetime.strptime(start, "%Y-%m-%d").replace(
+        tzinfo=timezone(timedelta(hours=APP_TIMEZONE_OFFSET_HOURS))
+    )
+    end_local = (
+        datetime.strptime(end, "%Y-%m-%d") + timedelta(days=1)
+    ).replace(tzinfo=timezone(timedelta(hours=APP_TIMEZONE_OFFSET_HOURS)))
+    start_utc = start_local.astimezone(timezone.utc).replace(tzinfo=None)
+    end_utc = end_local.astimezone(timezone.utc).replace(tzinfo=None)
+
+    daily = {}
+
+    def row_for(work_date: str):
+        return daily.setdefault(work_date, {
+            "attendance": None,
+            "work_done": [],
+            "work_minutes": 0,
+            "completed_tasks": set(),
+        })
+
+    for attendance in db.query(Attendance).filter(
+        Attendance.employee_id == staff_id,
+        Attendance.date >= start,
+        Attendance.date <= end,
+    ).all():
+        row_for(attendance.date)["attendance"] = attendance
+        if attendance.notes:
+            row_for(attendance.date)["work_done"].append(attendance.notes)
+
+    for work_log in db.query(WorkLog).filter(
+        WorkLog.employee_id == staff_id,
+        WorkLog.work_date >= start,
+        WorkLog.work_date <= end,
+    ).all():
+        row = row_for(work_log.work_date)
+        row["work_done"].append(work_log.description)
+        row["work_minutes"] += work_log.minutes_spent or 0
+
+    for event in db.query(TaskStatusEvent).filter(
+        TaskStatusEvent.employee_id == staff_id,
+        TaskStatusEvent.to_status == "Completed",
+        TaskStatusEvent.changed_at >= start_utc,
+        TaskStatusEvent.changed_at < end_utc,
+    ).all():
+        local_changed_at = to_local_datetime(event.changed_at)
+        row_for(local_changed_at.strftime("%Y-%m-%d"))["completed_tasks"].add(
+            event.task_title
+        )
+
+    for task in db.query(Task).filter(
+        Task.assigned_to == staff_id,
+        Task.status == "Completed",
+        Task.completed_at.is_not(None),
+        Task.completed_at >= start_utc,
+        Task.completed_at < end_utc,
+    ).all():
+        local_completed_at = to_local_datetime(task.completed_at)
+        row_for(local_completed_at.strftime("%Y-%m-%d"))["completed_tasks"].add(
+            task.title
+        )
+
+    records = []
+    for work_date in sorted(daily, reverse=True):
+        details = daily[work_date]
+        attendance = details["attendance"]
+        attendance_data = serialize_attendance(attendance) if attendance else None
+        records.append({
+            "date": work_date,
+            "attendance": attendance_data,
+            "attendance_minutes": attendance_data["duration_minutes"] if attendance_data else 0,
+            "work_minutes": details["work_minutes"],
+            "work_done": details["work_done"],
+            "completed_tasks": sorted(details["completed_tasks"]),
+        })
+
+    return {
+        "employee": serialize_employee(staff_member),
+        "start_date": start,
+        "end_date": end,
+        "records": records,
+    }
 
 
 @app.post("/api/attendance/check-in")
