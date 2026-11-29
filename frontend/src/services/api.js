@@ -8,9 +8,6 @@ const resolvedApiBaseUrl =
 
 const api = axios.create({
   baseURL: resolvedApiBaseUrl,
-  headers: {
-    "Content-Type": "application/json",
-  },
 });
 
 export function getApiErrorMessage(error) {

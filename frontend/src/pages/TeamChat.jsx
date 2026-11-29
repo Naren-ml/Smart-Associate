@@ -237,7 +237,7 @@ function TeamChat() {
     setError("");
     setNotice("");
     try {
-      await api.post("/api/chat/messages", formData);
+      await api.post("/api/chat/messages", formData, { timeout: 60_000 });
       setMessageBody("");
       setAttachment(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
