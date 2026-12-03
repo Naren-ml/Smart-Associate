@@ -30,6 +30,7 @@ from app.main import (
     create_staff_account,
     create_work_log,
     download_staff_audit_report,
+    download_individual_staff_audit_report,
     get_dashboard_overview,
     get_individual_staff_report,
     list_chat_messages,
@@ -339,10 +340,157 @@ def test_admin_individual_report_is_date_wise_and_private(api):
     assert "Client review completed" in record["work_done"]
     assert "Prepared and reviewed filing documents" in record["work_done"]
     assert record["completed_tasks"] == ["Review GST submission"]
+    assert report["pending_tasks"] == []
 
     with pytest.raises(HTTPException) as forbidden:
         get_individual_staff_report(staff.id, work_date, work_date, staff, db)
     assert forbidden.value.status_code == 403
+
+
+def test_individual_report_csv_includes_profile_activity_and_pending_tasks(api):
+    db, staff, admin = api
+    work_date = get_today_date_str()
+    db.add_all([
+        Task(
+            title="Completed filing",
+            category="GST",
+            priority="High",
+            status="Completed",
+            assigned_to=staff.id,
+            assigned_by=admin.id,
+            completed_at=datetime.now(timezone.utc),
+        ),
+        Task(
+            title="Pending audit review",
+            description="Review the supporting documents",
+            category="Audit",
+            priority="Medium",
+            status="In Progress",
+            assigned_to=staff.id,
+            assigned_by=admin.id,
+            due_date=work_date,
+        ),
+        Attendance(
+            employee_id=staff.id,
+            date=work_date,
+            check_in=datetime.now(timezone.utc),
+            check_out=datetime.now(timezone.utc),
+            total_minutes=420,
+            status="present",
+        ),
+        WorkLog(
+            employee_id=staff.id,
+            work_date=work_date,
+            description="Prepared audit schedules",
+            minutes_spent=45,
+        ),
+    ])
+    db.commit()
+
+    report = get_individual_staff_report(staff.id, work_date, work_date, admin, db)
+    assert report["pending_tasks"] == [{
+        "title": "Pending audit review",
+        "status": "In Progress",
+        "due_date": work_date,
+        "description": "Review the supporting documents",
+    }]
+
+    response = download_individual_staff_audit_report(staff.id, work_date, work_date, admin, db)
+    rows = list(csv.DictReader(io.StringIO(response.body.decode("utf-8"))))
+    assert rows[0]["User ID"] == staff.user_id
+    assert rows[0]["Name"] == staff.name
+    assert rows[0]["Role"] == staff.role
+    daily = next(row for row in rows if row["Record Type"] == "Daily activity")
+    assert daily["Check-in"]
+    assert daily["Check-out"]
+    assert daily["Work Logs"] == "Prepared audit schedules"
+    assert daily["Completed Tasks"] == "Completed filing"
+    pending = next(row for row in rows if row["Record Type"] == "Pending task")
+    assert pending["Pending Task"] == "Pending audit review"
+    assert pending["Pending Task Status"] == "In Progress"
+
+
+def test_database_url_requires_durable_url_on_render_and_uses_psycopg(monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    with pytest.raises(RuntimeError, match="DATABASE_URL"):
+        app_main.resolve_database_url(None, render_environment=True)
+    postgres_url = app_main.resolve_database_url("postgres://user:pass@host/db")
+    assert postgres_url == "postgresql+psycopg://user:pass@host/db"
+    postgres_engine = create_engine(postgres_url)
+    assert postgres_engine.dialect.driver == "psycopg"
+    postgres_engine.dispose()
+
+
+def test_staff_and_activity_data_survive_database_restart(tmp_path):
+    database_path = tmp_path / "persistent.sqlite3"
+    database_url = f"sqlite:///{database_path.as_posix()}"
+    engine = create_engine(database_url)
+    Base.metadata.create_all(engine)
+    session_factory = sessionmaker(bind=engine)
+    db = session_factory()
+    staff = Employee(
+        name="Persistent Staff",
+        user_id="PERSIST01",
+        email="persistent@example.test",
+        password_hash="stored-password-hash",
+        role="staff",
+    )
+    admin = Employee(
+        name="Persistent Admin",
+        user_id="PERSISTADMIN",
+        email="persistent-admin@example.test",
+        password_hash="admin-password-hash",
+        role="admin",
+    )
+    db.add_all([staff, admin])
+    db.commit()
+    task = Task(
+        title="Persistent filing task",
+        category="GST",
+        priority="High",
+        status="Pending",
+        assigned_to=staff.id,
+        assigned_by=admin.id,
+    )
+    db.add(task)
+    db.flush()
+    db.add_all([
+        Attendance(
+            employee_id=staff.id,
+            date=get_today_date_str(),
+            check_in=datetime.now(timezone.utc),
+            status="present",
+        ),
+        WorkLog(
+            employee_id=staff.id,
+            work_date=get_today_date_str(),
+            description="Persistent work note",
+            task_id=task.id,
+        ),
+        ChatMessage(
+            sender_id=admin.id,
+            recipient_id=staff.id,
+            body="Persistent chat",
+            file_name="proof.txt",
+            file_data=b"persisted attachment",
+        ),
+    ])
+    db.commit()
+    db.close()
+    engine.dispose()
+
+    restarted_engine = create_engine(database_url)
+    restarted_db = sessionmaker(bind=restarted_engine)()
+    persisted_staff = restarted_db.query(Employee).filter_by(user_id="PERSIST01").one()
+    assert persisted_staff.password_hash == "stored-password-hash"
+    assert restarted_db.query(Attendance).filter_by(employee_id=persisted_staff.id).count() == 1
+    assert restarted_db.query(WorkLog).filter_by(employee_id=persisted_staff.id).one().description == "Persistent work note"
+    assert restarted_db.query(Task).filter_by(assigned_to=persisted_staff.id).one().title == "Persistent filing task"
+    persisted_chat = restarted_db.query(ChatMessage).one()
+    assert persisted_chat.body == "Persistent chat"
+    assert persisted_chat.file_data == b"persisted attachment"
+    restarted_db.close()
+    restarted_engine.dispose()
 
 
 class UploadStub:

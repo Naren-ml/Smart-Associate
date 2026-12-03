@@ -14,7 +14,7 @@ On startup, existing employee rows without a User ID receive a stable `SA-` ID b
 
 ## Staff activity and audit exports
 
-Staff authenticate with User ID and password, record their own attendance and dated work notes, and update assigned task status. Admins can download a CSV report for a date range from **Dashboard → Staff Management**. The report combines attendance duration, work notes, and task-completion history.
+Staff authenticate with User ID and password, record their own attendance and dated work notes, and update assigned task status. Admins can download a date-range CSV report from **Dashboard → Staff Management**, or filter/sort accounts by User ID and open/download an individual staff audit report. Individual exports include profile information, daily attendance and work logs, completed tasks in the selected period, and currently pending tasks.
 
 ## Clean-slate activity and chat
 
@@ -39,11 +39,11 @@ The backend CORS allowlist includes `https://aravindassociatesca.in` and `https:
 
 In the Render service's **Environment** settings, configure:
 
+- `DATABASE_URL` — the connection URL for a managed PostgreSQL database (Render PostgreSQL or another durable PostgreSQL provider). The application selects the PostgreSQL driver automatically. On Render, startup now fails instead of silently falling back to SQLite when this setting is missing. Keep the same database URL across deploys; never point production at a local SQLite file on Render's ephemeral filesystem.
 - `SMART_ASSOCIATE_SECRET_KEY` — a long, randomly generated secret that stays unchanged between deploys. Do not use the temporary key printed by the app.
 - `SMART_ASSOCIATE_BOOTSTRAP_ADMIN_ID` and `SMART_ASSOCIATE_BOOTSTRAP_ADMIN_PASSWORD` — a unique initial admin User ID and a strong password of at least 10 characters. The password is only used to create the first active admin when the database has none; keep it private and change it after signing in.
-- `DATABASE_URL` — a persistent production database connection. The default SQLite file is not durable on an ephemeral Render filesystem. Do not switch databases without preserving or migrating any existing staff and audit data.
 
-Save the environment settings, then manually deploy the latest commit on `main`. The service must finish startup successfully before the updated CORS policy can serve the site. Check the Render logs for `Application startup complete`; a deployment that exits with “No active admin exists” did not become the active API deployment. Once it is live, both the apex and `www` domain should be accepted by the login preflight.
+If the service currently uses SQLite, first back up and migrate the existing database to PostgreSQL; setting a new URL creates/uses a different database and does not copy existing records. Do not delete the old database until the migration is verified. Once configured, redeploy and check the Render logs for the startup-ready message. A deployment that exits with “No active admin exists” did not become the active API deployment.
 
 Run the backend tests from this directory with:
 

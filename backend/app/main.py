@@ -45,8 +45,27 @@ from sqlalchemy.orm import (
 # --------------------------------------------------
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATABASE_URL = f"sqlite:///{os.path.join(BASE_DIR, 'smart_associate.db')}"
-DATABASE_URL = os.getenv("DATABASE_URL", DATABASE_URL).replace("postgres://", "postgresql://", 1)
+
+
+def resolve_database_url(database_url: str | None, render_environment: bool = False) -> str:
+    if not database_url:
+        if render_environment:
+            raise RuntimeError(
+                "DATABASE_URL must point to a persistent database on Render. "
+                "The local SQLite fallback is not durable on an ephemeral filesystem."
+            )
+        database_url = f"sqlite:///{os.path.join(BASE_DIR, 'smart_associate.db')}"
+    if database_url.startswith("postgres://"):
+        return database_url.replace("postgres://", "postgresql+psycopg://", 1)
+    if database_url.startswith("postgresql://"):
+        return database_url.replace("postgresql://", "postgresql+psycopg://", 1)
+    return database_url
+
+
+DATABASE_URL = resolve_database_url(
+    os.getenv("DATABASE_URL"),
+    render_environment=os.getenv("RENDER", "").lower() in {"1", "true", "yes"},
+)
 
 SECRET_KEY = os.getenv("SMART_ASSOCIATE_SECRET_KEY")
 
@@ -77,6 +96,7 @@ bearer_scheme = HTTPBearer(auto_error=False)
 engine = create_engine(
     DATABASE_URL,
     connect_args={"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {},
+    pool_pre_ping=True,
 )
 
 SessionLocal = sessionmaker(
@@ -1644,12 +1664,121 @@ def get_individual_staff_report(
             "completed_tasks": sorted(details["completed_tasks"]),
         })
 
+    pending_tasks = db.query(Task).filter(
+        Task.assigned_to == staff_id,
+        Task.status != "Completed",
+    ).order_by(Task.due_date.is_(None), Task.due_date, Task.title).all()
+
     return {
         "employee": serialize_employee(staff_member),
         "start_date": start,
         "end_date": end,
         "records": records,
+        "pending_tasks": [
+            {
+                "title": task.title,
+                "status": task.status,
+                "due_date": task.due_date,
+                "description": task.description,
+            }
+            for task in pending_tasks
+        ],
     }
+
+
+@app.get("/api/admin/staff/{staff_id}/report.csv")
+def download_individual_staff_audit_report(
+    staff_id: int,
+    start_date: str | None = None,
+    end_date: str | None = None,
+    employee: Employee = Depends(get_current_employee),
+    db: Session = Depends(get_db),
+):
+    report = get_individual_staff_report(staff_id, start_date, end_date, employee, db)
+    staff_member = report["employee"]
+    output = io.StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow([
+        "User ID",
+        "Name",
+        "Role",
+        "Record Type",
+        "Date",
+        "Check-in",
+        "Check-out",
+        "Attendance Minutes",
+        "Work Minutes",
+        "Work Logs",
+        "Completed Tasks",
+        "Pending Task",
+        "Pending Task Status",
+        "Pending Task Due Date",
+        "Pending Task Details",
+    ])
+    profile = [
+        _csv_safe(staff_member["user_id"]),
+        _csv_safe(staff_member["name"]),
+        _csv_safe(staff_member["role"]),
+        "Staff profile",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        f"Report period: {report['start_date']} to {report['end_date']}",
+    ]
+    writer.writerow(profile)
+
+    for record in report["records"]:
+        attendance = record["attendance"] or {}
+        writer.writerow([
+            _csv_safe(staff_member["user_id"]),
+            _csv_safe(staff_member["name"]),
+            _csv_safe(staff_member["role"]),
+            "Daily activity",
+            record["date"],
+            attendance.get("check_in_time", ""),
+            attendance.get("check_out_time", ""),
+            record["attendance_minutes"],
+            record["work_minutes"],
+            _csv_safe(" | ".join(record["work_done"])),
+            _csv_safe(" | ".join(record["completed_tasks"])),
+            "",
+            "",
+            "",
+            "",
+        ])
+
+    for task in report["pending_tasks"]:
+        writer.writerow([
+            _csv_safe(staff_member["user_id"]),
+            _csv_safe(staff_member["name"]),
+            _csv_safe(staff_member["role"]),
+            "Pending task",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            _csv_safe(task["title"]),
+            _csv_safe(task["status"]),
+            task["due_date"] or "",
+            _csv_safe(task["description"]),
+        ])
+
+    filename = f"staff-audit-{staff_member['user_id']}-{report['start_date']}-to-{report['end_date']}.csv"
+    return Response(
+        content=output.getvalue(),
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 @app.post("/api/attendance/check-in")

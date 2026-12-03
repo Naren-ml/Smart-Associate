@@ -2232,6 +2232,9 @@ a {
 .staff-admin-section-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
 .staff-admin-section-icon { display: grid; place-items: center; width: 38px; height: 38px; flex: 0 0 38px; border-radius: 11px; color: var(--primary-blue); background: var(--primary-light); }
 .staff-admin-section-heading > div:nth-child(2) { min-width: 0; flex: 1; }
+.staff-admin-filter-controls { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(150px, 220px); gap: 12px; margin: 0 0 14px; }
+.staff-admin-filter-controls .form-group { margin: 0; }
+.staff-admin-filter-controls .form-label { display: block; margin-bottom: 6px; }
 .staff-admin-report-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; align-items: end; gap: 14px; }
 .staff-admin-report-form .form-group { margin: 0; }
 .staff-admin-report-form .btn { min-height: 42px; }
@@ -2383,8 +2386,10 @@ a {
   min-height: 520px;
   box-shadow: var(--shadow-sm);
   display: grid;
-  grid-template-columns: 320px 1fr;
+  grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
   overflow: hidden;
+  min-width: 0;
+  min-height: 0;
 }
 
 .chat-roster-sidebar {
@@ -2392,6 +2397,9 @@ a {
   display: flex;
   flex-direction: column;
   background: #ffffff;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .chat-roster-header {
@@ -2420,6 +2428,9 @@ a {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
+  min-height: 0;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
 }
 
 .roster-contact-item {
@@ -2510,6 +2521,9 @@ a {
   flex-direction: column;
   height: 100%;
   background: #ffffff;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .chat-window-header {
@@ -2541,6 +2555,9 @@ a {
   flex: 1;
   padding: 24px;
   overflow-y: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -2711,6 +2728,7 @@ a {
   display: grid;
   gap: 20px;
   min-width: 0;
+  min-height: 0;
 }
 
 .overview-header,
@@ -2920,11 +2938,18 @@ button.tax-calendar-day:hover { border-color: var(--primary-border); background:
 .chat-no-selection strong { color: var(--navy-900); font-size: 13px; }
 
 .staff-report-modal { display: flex; flex-direction: column; max-width: 1100px; max-height: min(88vh, 900px); }
+.staff-report-header-actions { display: flex; align-items: center; gap: 10px; }
 .staff-report-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; align-items: end; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--border-color); }
 .staff-report-filters .form-group { margin: 0; }
 .staff-report-results { min-height: 150px; overflow: auto; padding: 4px 20px 20px; }
 .staff-report-table { min-width: 900px; }
 .staff-report-table td { vertical-align: top; }
+.staff-report-pending { margin: 14px 0; padding: 14px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-subtle); }
+.staff-report-pending h3 { margin: 0 0 10px; color: var(--navy-900); font-size: 13px; }
+.staff-report-pending ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.staff-report-pending li { display: grid; gap: 3px; color: var(--text-muted); font-size: 11.5px; }
+.staff-report-pending li strong { color: var(--navy-900); }
+.staff-report-pending li p { margin: 0; overflow-wrap: anywhere; }
 
 @media (max-width: 900px) {
   .tax-calendar-content { grid-template-columns: minmax(0, 1fr) minmax(200px, .8fr); }
@@ -2946,7 +2971,7 @@ button.tax-calendar-day:hover { border-color: var(--primary-border); background:
   .chat-manage-selector { align-items: stretch; flex-direction: column; gap: 10px; }
   .chat-manage-selector .form-group { width: 100%; }
   .chat-app-card { height: auto; min-height: 0; grid-template-columns: minmax(0, 1fr); }
-  .chat-roster-sidebar { display: flex; max-height: 245px; border-right: 0; border-bottom: 1px solid var(--border-color); }
+  .chat-roster-sidebar { display: flex; min-height: 0; max-height: 245px; border-right: 0; border-bottom: 1px solid var(--border-color); }
   .chat-roster-list { min-height: 70px; }
   .chat-window { height: 460px; min-height: 0; }
   .chat-window-header { padding: 12px 14px; }
@@ -2955,6 +2980,7 @@ button.tax-calendar-day:hover { border-color: var(--primary-border); background:
   .chat-input-toolbar > .btn-primary { padding: 8px 10px; }
   .staff-report-filters { grid-template-columns: 1fr 1fr; }
   .staff-report-filters .btn { grid-column: 1 / -1; }
+  .staff-admin-filter-controls { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 480px) {

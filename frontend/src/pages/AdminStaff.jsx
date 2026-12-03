@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   CheckCircle2,
@@ -43,11 +43,15 @@ function AdminStaff() {
   const [startDate, setStartDate] = useState(`${today.slice(0, 7)}-01`);
   const [endDate, setEndDate] = useState(today);
   const [reportEmployee, setReportEmployee] = useState(null);
+  const [reportPendingTasks, setReportPendingTasks] = useState([]);
   const [reportStartDate, setReportStartDate] = useState(`${today.slice(0, 7)}-01`);
   const [reportEndDate, setReportEndDate] = useState(today);
   const [reportRecords, setReportRecords] = useState([]);
   const [reportLoading, setReportLoading] = useState(false);
+  const [reportExporting, setReportExporting] = useState(false);
   const [reportError, setReportError] = useState("");
+  const [userIdFilter, setUserIdFilter] = useState("");
+  const [userIdSort, setUserIdSort] = useState("asc");
 
   const loadEmployees = useCallback(async () => {
     try {
@@ -64,6 +68,15 @@ function AdminStaff() {
   useEffect(() => {
     loadEmployees();
   }, [loadEmployees]);
+
+  const filteredEmployees = useMemo(() => employees
+    .filter((person) => (person.user_id || "").toLowerCase().includes(userIdFilter.trim().toLowerCase()))
+    .sort((left, right) => {
+      const comparison = (left.user_id || "").localeCompare(right.user_id || "", undefined, {
+        sensitivity: "base",
+      });
+      return userIdSort === "asc" ? comparison : -comparison;
+    }), [employees, userIdFilter, userIdSort]);
 
   const openCreateForm = () => {
     setEditingId(null);
@@ -171,9 +184,11 @@ function AdminStaff() {
         params: { start_date: from, end_date: through },
       });
       setReportRecords(response.data.records || []);
+      setReportPendingTasks(response.data.pending_tasks || []);
     } catch (requestError) {
       setReportError(getApiErrorMessage(requestError));
       setReportRecords([]);
+      setReportPendingTasks([]);
     } finally {
       setReportLoading(false);
     }
@@ -184,8 +199,35 @@ function AdminStaff() {
     setReportStartDate(`${today.slice(0, 7)}-01`);
     setReportEndDate(today);
     setReportRecords([]);
+    setReportPendingTasks([]);
     setReportError("");
     loadIndividualReport(person, `${today.slice(0, 7)}-01`, today);
+  };
+
+  const downloadIndividualReport = async () => {
+    if (!reportEmployee) return;
+    setReportExporting(true);
+    setReportError("");
+    try {
+      const response = await api.get(`/api/admin/staff/${reportEmployee.id}/report.csv`, {
+        params: { start_date: reportStartDate, end_date: reportEndDate },
+        responseType: "blob",
+      });
+      const downloadUrl = URL.createObjectURL(
+        new Blob([response.data], { type: "text/csv;charset=utf-8" }),
+      );
+      const link = document.createElement("a");
+      link.href = downloadUrl;
+      link.download = `staff-audit-${reportEmployee.user_id}-${reportStartDate}-to-${reportEndDate}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+    } catch (requestError) {
+      setReportError(getApiErrorMessage(requestError));
+    } finally {
+      setReportExporting(false);
+    }
   };
 
   const formatMinutes = (minutes) => `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
@@ -293,6 +335,29 @@ function AdminStaff() {
         ) : employees.length === 0 ? (
           <div className="staff-admin-state">No staff accounts found.</div>
         ) : (
+          <>
+          <div className="staff-admin-filter-controls">
+            <label className="form-group">
+              <span className="form-label">Filter by User ID</span>
+              <input
+                className="form-input"
+                type="search"
+                value={userIdFilter}
+                onChange={(event) => setUserIdFilter(event.target.value)}
+                placeholder="Search a specific User ID"
+              />
+            </label>
+            <label className="form-group">
+              <span className="form-label">Sort User IDs</span>
+              <select className="form-input" value={userIdSort} onChange={(event) => setUserIdSort(event.target.value)}>
+                <option value="asc">A to Z</option>
+                <option value="desc">Z to A</option>
+              </select>
+            </label>
+          </div>
+          {filteredEmployees.length === 0 ? (
+            <div className="staff-admin-state">No staff accounts match that User ID.</div>
+          ) : (
           <div className="staff-admin-table-wrap">
             <table className="staff-admin-table">
               <thead>
@@ -305,7 +370,7 @@ function AdminStaff() {
                 </tr>
               </thead>
               <tbody>
-                {employees.map((person) => (
+                {filteredEmployees.map((person) => (
                   <tr key={person.id}>
                     <td data-label="Name">
                       <button type="button" className="staff-report-link staff-name-report-link" onClick={() => openIndividualReport(person)}>
@@ -340,6 +405,8 @@ function AdminStaff() {
               </tbody>
             </table>
           </div>
+          )}
+          </>
         )}
       </section>
 
@@ -416,11 +483,17 @@ function AdminStaff() {
             <div className="modal-header">
               <div>
                 <h2 id="staff-report-title">Individual staff audit report</h2>
-                <p>{reportEmployee.name} · {reportEmployee.user_id}</p>
+                <p>{reportEmployee.name} · {reportEmployee.user_id} · {reportEmployee.role}</p>
               </div>
-              <button type="button" className="modal-close-btn" onClick={() => setReportEmployee(null)} aria-label="Close report">
-                <X size={18} />
-              </button>
+              <div className="staff-report-header-actions">
+                <button type="button" className="btn btn-primary btn-sm" onClick={downloadIndividualReport} disabled={reportLoading || reportExporting}>
+                  {reportExporting ? <Loader2 className="spin" size={15} /> : <Download size={15} />}
+                  <span>{reportExporting ? "Preparing..." : "Download CSV"}</span>
+                </button>
+                <button type="button" className="modal-close-btn" onClick={() => setReportEmployee(null)} aria-label="Close report">
+                  <X size={18} />
+                </button>
+              </div>
             </div>
             <form className="staff-report-filters" onSubmit={(event) => { event.preventDefault(); loadIndividualReport(); }}>
               <label className="form-group">
@@ -438,11 +511,25 @@ function AdminStaff() {
             </form>
             {reportError && <div className="staff-admin-alert error" role="alert">{reportError}</div>}
             <div className="staff-report-results">
+              {reportPendingTasks.length > 0 && (
+                <section className="staff-report-pending">
+                  <h3>Pending tasks</h3>
+                  <ul>
+                    {reportPendingTasks.map((task, index) => (
+                      <li key={`${task.title}-${index}`}>
+                        <strong>{task.title}</strong>
+                        <span>{task.status}{task.due_date ? ` · Due ${task.due_date}` : ""}</span>
+                        {task.description && <p>{task.description}</p>}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
               {reportLoading ? (
                 <div className="staff-admin-state"><Loader2 className="spin" size={20} /> Loading staff history…</div>
-              ) : reportRecords.length === 0 && !reportError ? (
+              ) : reportRecords.length === 0 && reportPendingTasks.length === 0 && !reportError ? (
                 <div className="staff-admin-state">No attendance, work, or completed-task records in this date range.</div>
-              ) : (
+              ) : reportRecords.length > 0 ? (
                 <div className="staff-admin-table-wrap">
                   <table className="staff-admin-table staff-report-table">
                     <thead>
@@ -463,7 +550,7 @@ function AdminStaff() {
                     </tbody>
                   </table>
                 </div>
-              )}
+              ) : null}
             </div>
           </section>
         </div>

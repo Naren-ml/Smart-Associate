@@ -2,12 +2,18 @@ from logging.config import fileConfig
 import os
 from alembic import context
 from sqlalchemy import engine_from_config, pool
-from app.main import Base
+from app.main import Base, resolve_database_url
 
 config = context.config
 if config.config_file_name:
     fileConfig(config.config_file_name)
-config.set_main_option("sqlalchemy.url", os.getenv("DATABASE_URL", "sqlite:///./app/smart_associate.db").replace("%", "%%"))
+config.set_main_option(
+    "sqlalchemy.url",
+    resolve_database_url(
+        os.getenv("DATABASE_URL"),
+        render_environment=os.getenv("RENDER", "").lower() in {"1", "true", "yes"},
+    ).replace("%", "%%"),
+)
 target_metadata = Base.metadata
 
 def run_migrations_offline():
