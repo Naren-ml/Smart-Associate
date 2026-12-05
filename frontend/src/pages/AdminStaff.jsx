@@ -42,6 +42,7 @@ function AdminStaff() {
   const [form, setForm] = useState(newAccount);
   const [startDate, setStartDate] = useState(`${today.slice(0, 7)}-01`);
   const [endDate, setEndDate] = useState(today);
+  const [reportStaffId, setReportStaffId] = useState("");
   const [reportEmployee, setReportEmployee] = useState(null);
   const [reportPendingTasks, setReportPendingTasks] = useState([]);
   const [reportStartDate, setReportStartDate] = useState(`${today.slice(0, 7)}-01`);
@@ -153,7 +154,11 @@ function AdminStaff() {
     setError("");
     setNotice("");
     try {
-      const response = await api.get("/api/admin/reports.csv", {
+      const selectedStaff = employees.find((person) => String(person.id) === reportStaffId);
+      const reportUrl = selectedStaff
+        ? `/api/admin/staff/${selectedStaff.id}/report.csv`
+        : "/api/admin/reports.csv";
+      const response = await api.get(reportUrl, {
         params: { start_date: startDate, end_date: endDate },
         responseType: "blob",
       });
@@ -162,12 +167,16 @@ function AdminStaff() {
       );
       const link = document.createElement("a");
       link.href = downloadUrl;
-      link.download = `staff-audit-${startDate}-to-${endDate}.csv`;
+      link.download = selectedStaff
+        ? `staff-audit-${selectedStaff.user_id}-${startDate}-to-${endDate}.csv`
+        : `staff-audit-${startDate}-to-${endDate}.csv`;
       document.body.appendChild(link);
       link.click();
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
-      setNotice("Audit report downloaded.");
+      setNotice(selectedStaff
+        ? `Audit report downloaded for ${selectedStaff.user_id}.`
+        : "Audit report downloaded for all staff.");
     } catch (requestError) {
       setError(getApiErrorMessage(requestError));
     } finally {
@@ -277,7 +286,7 @@ function AdminStaff() {
           <div className="staff-admin-section-icon"><Download size={18} /></div>
           <div>
             <h2>Download audit report</h2>
-            <p>Includes attendance times and duration, daily work logs, and task completion history.</p>
+            <p>Download reports for all staff or select a User ID for an individual audit report.</p>
           </div>
         </div>
         <form className="staff-admin-report-form" onSubmit={exportReport}>
@@ -304,7 +313,25 @@ function AdminStaff() {
               required
             />
           </label>
-          <button type="submit" className="btn btn-primary" disabled={exporting}>
+          <label className="form-group">
+            <span className="form-label">Staff User ID</span>
+            <select
+              className="form-input"
+              value={reportStaffId}
+              onChange={(event) => setReportStaffId(event.target.value)}
+              disabled={loading || employees.length === 0}
+            >
+              <option value="">All staff</option>
+              {[...employees]
+                .sort((left, right) => (left.user_id || "").localeCompare(right.user_id || ""))
+                .map((person) => (
+                  <option key={person.id} value={person.id}>
+                    {person.user_id || "No User ID"} — {person.name}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <button type="submit" className="btn btn-primary" disabled={exporting || loading}>
             {exporting ? <Loader2 className="spin" size={16} /> : <Download size={16} />}
             <span>{exporting ? "Preparing report..." : "Download CSV report"}</span>
           </button>
