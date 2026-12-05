@@ -5,11 +5,13 @@ import {
   FileText,
   MessageSquare,
   Paperclip,
+  Plus,
   Search,
   Send,
   ShieldCheck,
   Trash2,
   UserRound,
+  UsersRound,
   X,
 } from "lucide-react";
 import api, { getApiErrorMessage } from "../services/api";
@@ -34,7 +36,16 @@ function TeamChat() {
   const fileInputRef = useRef(null);
   const messagesEndRef = useRef(null);
   const [mode, setMode] = useState("my");
+  const [chatType, setChatType] = useState("direct");
   const [contacts, setContacts] = useState([]);
+  const [groups, setGroups] = useState([]);
+  const [selectedGroupId, setSelectedGroupId] = useState("");
+  const [loadingGroups, setLoadingGroups] = useState(false);
+  const [createGroupOpen, setCreateGroupOpen] = useState(false);
+  const [groupName, setGroupName] = useState("");
+  const [groupMemberIds, setGroupMemberIds] = useState([]);
+  const [creatingGroup, setCreatingGroup] = useState(false);
+  const [isAnnouncement, setIsAnnouncement] = useState(false);
   const [selectedContactId, setSelectedContactId] = useState("");
   const [managedUsers, setManagedUsers] = useState([]);
   const [managedEmployeeId, setManagedEmployeeId] = useState("");
@@ -54,6 +65,24 @@ function TeamChat() {
   const fetchContacts = useCallback(async () => {
     const response = await api.get("/api/chat/users");
     return response.data.users || [];
+  }, []);
+
+  const loadGroups = useCallback(async () => {
+    setLoadingGroups(true);
+    try {
+      const response = await api.get("/api/chat/groups");
+      const nextGroups = response.data.groups || [];
+      setGroups(nextGroups);
+      setSelectedGroupId((current) =>
+        nextGroups.some((group) => String(group.id) === String(current))
+          ? current
+          : String(nextGroups[0]?.id || ""),
+      );
+    } catch (requestError) {
+      setError(getApiErrorMessage(requestError));
+    } finally {
+      setLoadingGroups(false);
+    }
   }, []);
 
   const applyContacts = useCallback((nextContacts) => {
@@ -95,6 +124,10 @@ function TeamChat() {
       active = false;
     };
   }, [applyContacts, fetchContacts]);
+
+  useEffect(() => {
+    loadGroups();
+  }, [loadGroups]);
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -150,16 +183,19 @@ function TeamChat() {
   }, [contacts, managedContactId, managedContacts, mode, selectedContactId]);
 
   const activeContactId = mode === "manage" ? managedContactId : selectedContactId;
-  const conversationKey = `${mode}:${mode === "manage" ? managedEmployeeId : user?.id}:${activeContactId}`;
+  const activeGroup = groups.find((group) => String(group.id) === String(selectedGroupId)) || null;
+  const conversationKey = `${mode}:${chatType}:${mode === "manage" ? managedEmployeeId : user?.id}:${chatType === "group" && mode === "my" ? selectedGroupId : activeContactId}`;
   const visibleMessages = useMemo(
     () => messagesKey === conversationKey ? messages : [],
     [conversationKey, messages, messagesKey],
   );
 
   const loadMessages = useCallback(async () => {
+    const isGroupChat = mode === "my" && chatType === "group";
     const contactId = mode === "manage" ? managedContactId : selectedContactId;
-    const requestKey = `${mode}:${mode === "manage" ? managedEmployeeId : user?.id}:${contactId}`;
-    if (!contactId) {
+    const conversationId = isGroupChat ? selectedGroupId : contactId;
+    const requestKey = `${mode}:${chatType}:${mode === "manage" ? managedEmployeeId : user?.id}:${conversationId}`;
+    if (!conversationId) {
       setMessages([]);
       setMessagesKey(requestKey);
       return;
@@ -168,7 +204,9 @@ function TeamChat() {
     try {
       const response = mode === "manage"
         ? await api.get(`/api/admin/chats/${managedEmployeeId}/messages/${contactId}`)
-        : await api.get(`/api/chat/${contactId}/messages`);
+        : isGroupChat
+          ? await api.get(`/api/chat/groups/${selectedGroupId}/messages`)
+          : await api.get(`/api/chat/${contactId}/messages`);
       setMessages(response.data.messages || []);
       setMessagesKey(requestKey);
       setError("");
@@ -179,7 +217,7 @@ function TeamChat() {
     } finally {
       setLoadingMessages(false);
     }
-  }, [managedContactId, managedEmployeeId, mode, selectedContactId, user?.id]);
+  }, [chatType, managedContactId, managedEmployeeId, mode, selectedContactId, selectedGroupId, user?.id]);
 
   useEffect(() => {
     let active = true;
@@ -206,8 +244,11 @@ function TeamChat() {
   }, [visibleMessages]);
 
   const currentUserId = mode === "manage" ? Number(managedEmployeeId) : user?.id;
-  const filteredContacts = (mode === "manage" ? managedContacts : contacts).filter((contact) =>
+  const filteredContacts = (mode === "manage" || chatType === "direct" ? (mode === "manage" ? managedContacts : contacts) : []).filter((contact) =>
     `${contact.name} ${contact.role} ${contact.user_id || ""}`.toLowerCase().includes(search.toLowerCase()),
+  );
+  const filteredGroups = groups.filter((group) =>
+    group.name.toLowerCase().includes(search.toLowerCase()),
   );
 
   const selectFile = (event) => {
@@ -223,30 +264,65 @@ function TeamChat() {
 
   const sendMessage = async (event) => {
     event.preventDefault();
-    if (mode === "manage" || !selectedContactId || sending) return;
-    if (!messageBody.trim() && !attachment) {
+    const isGroupChat = mode === "my" && chatType === "group";
+    if (mode === "manage" || (isGroupChat ? !selectedGroupId : !selectedContactId) || sending) return;
+    if (!messageBody.trim() && (!attachment || isGroupChat)) {
       setError("Enter a message or attach a file.");
       return;
     }
-    const formData = new FormData();
-    formData.append("recipient_id", selectedContactId);
-    formData.append("body", messageBody.trim());
-    if (attachment) formData.append("file", attachment);
 
     setSending(true);
     setError("");
     setNotice("");
     try {
-      await api.post("/api/chat/messages", formData, { timeout: 60_000 });
+      if (isGroupChat) {
+        await api.post(`/api/chat/groups/${selectedGroupId}/messages`, {
+          body: messageBody.trim(),
+          is_announcement: isAnnouncement,
+        });
+        await loadGroups();
+      } else {
+        const formData = new FormData();
+        formData.append("recipient_id", selectedContactId);
+        formData.append("body", messageBody.trim());
+        if (attachment) formData.append("file", attachment);
+        await api.post("/api/chat/messages", formData, { timeout: 60_000 });
+        await loadContacts();
+      }
       setMessageBody("");
       setAttachment(null);
+      setIsAnnouncement(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
       await loadMessages();
-      await loadContacts();
     } catch (requestError) {
       setError(getApiErrorMessage(requestError));
     } finally {
       setSending(false);
+    }
+  };
+
+  const createGroup = async (event) => {
+    event.preventDefault();
+    if (creatingGroup) return;
+    setCreatingGroup(true);
+    setError("");
+    try {
+      const response = await api.post("/api/admin/chat/groups", {
+        name: groupName,
+        member_ids: groupMemberIds.map(Number),
+      });
+      const created = response.data.group;
+      setGroupName("");
+      setGroupMemberIds([]);
+      setCreateGroupOpen(false);
+      setChatType("group");
+      setGroups((current) => [...current.filter((group) => group.id !== created.id), created]);
+      setSelectedGroupId(String(created.id));
+      setNotice(`Group "${created.name}" created.`);
+    } catch (requestError) {
+      setError(getApiErrorMessage(requestError));
+    } finally {
+      setCreatingGroup(false);
     }
   };
 
@@ -291,6 +367,7 @@ function TeamChat() {
   };
 
   const managedEmployee = managedUsers.find((person) => String(person.id) === String(managedEmployeeId));
+  const activeConversation = chatType === "group" && mode === "my" ? activeGroup : selectedContact;
 
   return (
     <div className="team-chat-page">
@@ -300,20 +377,72 @@ function TeamChat() {
           <h1>Team Chat</h1>
           <p>Direct staff conversations with file sharing. Admins can review and manage staff chats.</p>
         </div>
-        {isAdmin && (
-          <div className="chat-mode-switch" role="group" aria-label="Chat mode">
-            <button type="button" className={mode === "my" ? "active" : ""} onClick={() => { setMode("my"); setError(""); setNotice(""); }}>
-              My chats
-            </button>
-            <button type="button" className={mode === "manage" ? "active" : ""} onClick={() => { setMode("manage"); setError(""); setNotice(""); }}>
-              Manage user chats
-            </button>
-          </div>
-        )}
+        <div className="chat-header-actions">
+          {mode === "my" && (
+            <div className="chat-mode-switch" role="group" aria-label="Conversation type">
+              <button type="button" className={chatType === "direct" ? "active" : ""} onClick={() => { setChatType("direct"); setError(""); setNotice(""); setIsAnnouncement(false); }}>
+                Direct
+              </button>
+              <button type="button" className={chatType === "group" ? "active" : ""} onClick={() => { setChatType("group"); setError(""); setNotice(""); setIsAnnouncement(false); }}>
+                Groups
+              </button>
+            </div>
+          )}
+          {isAdmin && (
+            <>
+              {mode === "my" && (
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => setCreateGroupOpen((open) => !open)}>
+                  <Plus size={15} /> Create group
+                </button>
+              )}
+              <div className="chat-mode-switch" role="group" aria-label="Chat mode">
+                <button type="button" className={mode === "my" ? "active" : ""} onClick={() => { setMode("my"); setError(""); setNotice(""); }}>
+                  My chats
+                </button>
+                <button type="button" className={mode === "manage" ? "active" : ""} onClick={() => { setMode("manage"); setError(""); setNotice(""); }}>
+                  Manage user chats
+                </button>
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
       {error && <div className="staff-admin-alert error" role="alert"><AlertCircle size={16} /><span>{error}</span></div>}
       {notice && <div className="staff-admin-alert success" role="status">{notice}</div>}
+
+      {createGroupOpen && isAdmin && mode === "my" && (
+        <form className="chat-create-group" onSubmit={createGroup}>
+          <label className="form-group">
+            <span className="form-label">Group name</span>
+            <input className="form-input" value={groupName} onChange={(event) => setGroupName(event.target.value)} minLength={2} maxLength={100} required />
+          </label>
+          <fieldset className="chat-group-members">
+            <legend>Choose members</legend>
+            {contacts.map((contact) => (
+              <label key={contact.id}>
+                <input
+                  type="checkbox"
+                  checked={groupMemberIds.includes(String(contact.id))}
+                  onChange={(event) => setGroupMemberIds((current) =>
+                    event.target.checked
+                      ? [...current, String(contact.id)]
+                      : current.filter((id) => id !== String(contact.id)),
+                  )}
+                />
+                <span>{contact.name} · {contact.user_id || contact.role}</span>
+              </label>
+            ))}
+            {!contacts.length && <span className="chat-group-empty">No active accounts available.</span>}
+          </fieldset>
+          <div className="chat-group-form-actions">
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setCreateGroupOpen(false)} disabled={creatingGroup}>Cancel</button>
+            <button type="submit" className="btn btn-primary btn-sm" disabled={creatingGroup || !groupName.trim() || !groupMemberIds.length}>
+              {creatingGroup ? "Creating…" : "Create group"}
+            </button>
+          </div>
+        </form>
+      )}
 
       {mode === "manage" && isAdmin && (
         <div className="chat-manage-selector">
@@ -340,11 +469,14 @@ function TeamChat() {
                 </select>
               </label>
             )}
+            {mode === "my" && chatType === "group" && isAdmin && (
+              <p className="chat-group-roster-hint">Only group members can read and post in this conversation.</p>
+            )}
             <div className="input-with-icon">
               <Search size={15} className="input-icon-left" />
               <input
                 type="search"
-                placeholder="Search associates…"
+                placeholder={mode === "my" && chatType === "group" ? "Search groups…" : "Search associates…"}
                 className="chat-search-input"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
@@ -352,40 +484,69 @@ function TeamChat() {
             </div>
           </div>
           <div className="chat-roster-list">
-            {loadingContacts && mode === "my" && <div className="chat-empty-state">Loading associates…</div>}
-            {filteredContacts.map((contact) => {
-              const activeId = mode === "manage" ? managedContactId : selectedContactId;
-              return (
-                <button
-                  type="button"
-                  key={contact.id}
-                  className={`roster-contact-item${String(activeId) === String(contact.id) ? " active" : ""}`}
-                  onClick={() => mode === "manage" ? setManagedContactId(String(contact.id)) : setSelectedContactId(String(contact.id))}
-                >
-                  <div className="contact-avatar">{initials(contact.name)}</div>
-                  <div className="contact-details">
-                    <div className="contact-details-top"><strong>{contact.name}</strong></div>
-                    <span className="chat-contact-role">{contact.role} · {contact.user_id || "No User ID"}</span>
-                    <p className="contact-preview-text">{contact.last_message || "No messages yet"}</p>
-                  </div>
-                </button>
-              );
-            })}
-            {!loadingContacts && !filteredContacts.length && (
+            {mode === "my" && chatType === "group" ? (
+              <>
+                {loadingGroups && <div className="chat-empty-state">Loading groups…</div>}
+                {filteredGroups.map((group) => (
+                  <button
+                    type="button"
+                    key={group.id}
+                    className={`roster-contact-item${String(selectedGroupId) === String(group.id) ? " active" : ""}`}
+                    onClick={() => setSelectedGroupId(String(group.id))}
+                  >
+                    <div className="contact-avatar"><UsersRound size={17} /></div>
+                    <div className="contact-details">
+                      <div className="contact-details-top"><strong>{group.name}</strong></div>
+                      <span className="chat-contact-role">{group.member_count} members</span>
+                      <p className="contact-preview-text">{group.last_message || "No messages yet"}</p>
+                    </div>
+                  </button>
+                ))}
+                {!loadingGroups && !filteredGroups.length && (
+                  <div className="chat-empty-state">{isAdmin ? "No groups yet. Create one to start a shared conversation." : "You are not a member of any chat groups yet."}</div>
+                )}
+              </>
+            ) : (
+              <>
+                {loadingContacts && mode === "my" && <div className="chat-empty-state">Loading associates…</div>}
+                {filteredContacts.map((contact) => {
+                  const activeId = mode === "manage" ? managedContactId : selectedContactId;
+                  return (
+                    <button
+                      type="button"
+                      key={contact.id}
+                      className={`roster-contact-item${String(activeId) === String(contact.id) ? " active" : ""}`}
+                      onClick={() => mode === "manage" ? setManagedContactId(String(contact.id)) : setSelectedContactId(String(contact.id))}
+                    >
+                      <div className="contact-avatar">{initials(contact.name)}</div>
+                      <div className="contact-details">
+                        <div className="contact-details-top"><strong>{contact.name}</strong></div>
+                        <span className="chat-contact-role">{contact.role} · {contact.user_id || "No User ID"}</span>
+                        <p className="contact-preview-text">{contact.last_message || "No messages yet"}</p>
+                      </div>
+                    </button>
+                  );
+                })}
+                {!loadingContacts && !filteredContacts.length && (
               <div className="chat-empty-state">
                 {mode === "manage" ? "No other active accounts are available." : "No associates are available to chat yet."}
               </div>
+                )}
+              </>
             )}
           </div>
         </aside>
 
         <main className="chat-window">
-          {selectedContact ? (
+          {activeConversation ? (
             <>
               <div className="chat-window-header">
                 <div className="chat-recipient-info">
-                  <div className="contact-avatar" aria-hidden="true">{initials(selectedContact.name)}</div>
-                  <div><h3>{selectedContact.name}</h3><span>{selectedContact.role} · {selectedContact.user_id || "No User ID"}</span></div>
+                  <div className="contact-avatar" aria-hidden="true">{initials(activeConversation.name)}</div>
+                  <div>
+                    <h3>{activeConversation.name}</h3>
+                    <span>{chatType === "group" && mode === "my" ? `Group chat · ${activeConversation.member_count} members` : `${selectedContact.role} · ${selectedContact.user_id || "No User ID"}`}</span>
+                  </div>
                 </div>
                 {mode === "manage" && isAdmin && (
                   <button type="button" className="btn btn-secondary btn-sm chat-clear-button" onClick={clearConversation} disabled={!visibleMessages.length}>
@@ -406,6 +567,7 @@ function TeamChat() {
                   return (
                     <article key={message.id} className={`chat-bubble-row${own ? " outgoing" : " incoming"}`}>
                       <span className="chat-message-sender">{own ? (mode === "manage" ? managedEmployee?.name : "You") : message.sender_name}</span>
+                      {message.is_announcement && <span className="chat-announcement-label"><ShieldCheck size={13} /> Announcement</span>}
                       {message.body && <div className="chat-bubble"><p>{message.body}</p></div>}
                       {message.attachment && (
                         <button type="button" className="chat-attachment-link" onClick={() => downloadAttachment(message.attachment)}>
@@ -428,23 +590,33 @@ function TeamChat() {
                 <div className="chat-readonly-notice">Admin chat review is read-only. Switch to <strong>My chats</strong> to send a message from your own account.</div>
               ) : (
                 <form className="chat-input-toolbar" onSubmit={sendMessage}>
-                  <input ref={fileInputRef} className="chat-file-input" type="file" accept={FILE_ACCEPT} onChange={selectFile} />
-                  <button type="button" className="btn btn-secondary btn-sm chat-attach-button" title="Attach a file (up to 10 MB)" aria-label="Attach a file" onClick={() => fileInputRef.current?.click()} disabled={!selectedContactId || sending}>
-                    <Paperclip size={16} />
-                  </button>
+                  {chatType === "direct" && (
+                    <>
+                      <input ref={fileInputRef} className="chat-file-input" type="file" accept={FILE_ACCEPT} onChange={selectFile} />
+                      <button type="button" className="btn btn-secondary btn-sm chat-attach-button" title="Attach a file (up to 10 MB)" aria-label="Attach a file" onClick={() => fileInputRef.current?.click()} disabled={!selectedContactId || sending}>
+                        <Paperclip size={16} />
+                      </button>
+                    </>
+                  )}
                   <div className="chat-composer">
-                    {attachment && <div className="chat-selected-file"><Paperclip size={13} /><span>{attachment.name}</span><button type="button" aria-label="Remove attachment" onClick={() => { setAttachment(null); if (fileInputRef.current) fileInputRef.current.value = ""; }}><X size={14} /></button></div>}
+                    {attachment && chatType === "direct" && <div className="chat-selected-file"><Paperclip size={13} /><span>{attachment.name}</span><button type="button" aria-label="Remove attachment" onClick={() => { setAttachment(null); if (fileInputRef.current) fileInputRef.current.value = ""; }}><X size={14} /></button></div>}
                     <input
                       type="text"
                       className="chat-composer-input"
-                      placeholder={selectedContact ? `Message ${selectedContact.name}…` : "Select an associate to start"}
+                      placeholder={activeConversation ? `Message ${activeConversation.name}…` : chatType === "group" ? "Select a group to start" : "Select an associate to start"}
                       value={messageBody}
                       maxLength={2000}
                       onChange={(event) => setMessageBody(event.target.value)}
-                      disabled={!selectedContactId || sending}
+                      disabled={!(chatType === "group" && mode === "my" ? selectedGroupId : selectedContactId) || sending}
                     />
                   </div>
-                  <button type="submit" className="btn btn-primary btn-sm" disabled={!selectedContactId || sending || (!messageBody.trim() && !attachment)}>
+                  {chatType === "group" && mode === "my" && isAdmin && (
+                    <label className="chat-announcement-toggle">
+                      <input type="checkbox" checked={isAnnouncement} onChange={(event) => setIsAnnouncement(event.target.checked)} />
+                      Announcement
+                    </label>
+                  )}
+                  <button type="submit" className="btn btn-primary btn-sm" disabled={!(chatType === "group" && mode === "my" ? selectedGroupId : selectedContactId) || sending || (!messageBody.trim() && (!attachment || chatType === "group"))}>
                     <span>{sending ? "Sending…" : "Send"}</span><Send size={14} />
                   </button>
                 </form>
@@ -453,8 +625,8 @@ function TeamChat() {
           ) : (
             <div className="chat-empty-state chat-no-selection">
               <UserRound size={28} />
-              <strong>{mode === "manage" ? "Choose an associate and conversation" : "Choose an associate to start chatting"}</strong>
-              <span>Only active staff accounts are shown.</span>
+              <strong>{mode === "manage" ? "Choose an associate and conversation" : chatType === "group" ? "Choose a group to open" : "Choose an associate to start chatting"}</strong>
+              <span>{chatType === "group" ? "Group messages and announcements are shared with members." : "Only active staff accounts are shown."}</span>
             </div>
           )}
         </main>

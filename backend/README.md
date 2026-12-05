@@ -27,7 +27,7 @@ python scripts/clear_activity.py --confirm-clean-slate
 
 The first command only prints row counts. Verify that it reports the intended production database before running the second command. Run production cleanup from the hosting provider's shell after confirming the deployed `DATABASE_URL`; do not run the confirmed command against a local database by mistake.
 
-Staff can message other active accounts and upload supported files up to 10 MB. Admins can review and delete an associate's conversations from **Team Chat → Manage user chats**.
+Staff can message other active accounts and upload supported files up to 10 MB. Admins can review and delete an associate's conversations from **Team Chat → Manage user chats**. Admins can also create member-only group chats; group members can converse, and Admins can mark a post as a group announcement for common notices.
 
 ## Production frontend and API
 

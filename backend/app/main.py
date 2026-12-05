@@ -48,6 +48,8 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
 def resolve_database_url(database_url: str | None, render_environment: bool = False) -> str:
+    if database_url:
+        database_url = database_url.strip()
     if not database_url:
         if render_environment:
             raise RuntimeError(
@@ -55,6 +57,15 @@ def resolve_database_url(database_url: str | None, render_environment: bool = Fa
                 "The local SQLite fallback is not durable on an ephemeral filesystem."
             )
         database_url = f"sqlite:///{os.path.join(BASE_DIR, 'smart_associate.db')}"
+    if render_environment and database_url.startswith("sqlite"):
+        raise RuntimeError(
+            "Render requires a persistent PostgreSQL DATABASE_URL. "
+            "SQLite on the service filesystem loses data when the instance restarts."
+        )
+    if render_environment and not database_url.startswith(
+        ("postgres://", "postgresql://", "postgresql+psycopg://")
+    ):
+        raise RuntimeError("Render DATABASE_URL must use PostgreSQL with the psycopg driver.")
     if database_url.startswith("postgres://"):
         return database_url.replace("postgres://", "postgresql+psycopg://", 1)
     if database_url.startswith("postgresql://"):
@@ -303,8 +314,61 @@ class ChatMessage(Base):
     recipient: Mapped["Employee"] = relationship(foreign_keys=[recipient_id])
 
 
+class ChatGroup(Base):
+    __tablename__ = "chat_groups"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    created_by: Mapped[int] = mapped_column(
+        Integer, ForeignKey("employees.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+
+
+class ChatGroupMember(Base):
+    __tablename__ = "chat_group_members"
+    __table_args__ = (
+        UniqueConstraint("group_id", "employee_id", name="uq_chat_group_member"),
+        Index("ix_chat_group_members_employee", "employee_id", "group_id"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    group_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("chat_groups.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    employee_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("employees.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+
+
+class GroupChatMessage(Base):
+    __tablename__ = "group_chat_messages"
+    __table_args__ = (
+        Index("ix_group_chat_messages_group_created", "group_id", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    group_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("chat_groups.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    sender_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("employees.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    body: Mapped[str] = mapped_column(String(2000), nullable=False)
+    is_announcement: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc), nullable=False, index=True
+    )
+    sender: Mapped["Employee"] = relationship()
+
+
 def clear_activity_records(db: Session) -> dict[str, int]:
     tables = (
+        ("group_chat_messages", GroupChatMessage),
+        ("chat_group_members", ChatGroupMember),
+        ("chat_groups", ChatGroup),
         ("chat_messages", ChatMessage),
         ("task_status_events", TaskStatusEvent),
         ("work_logs", WorkLog),
@@ -503,6 +567,16 @@ class WorkLogCreateRequest(BaseModel):
     work_date: str | None = None
     minutes_spent: int | None = Field(None, ge=1, le=1440)
     task_id: int | None = None
+
+
+class ChatGroupCreateRequest(BaseModel):
+    name: str = Field(..., min_length=2, max_length=100)
+    member_ids: list[int] = Field(..., min_length=1, max_length=100)
+
+
+class GroupChatMessageRequest(BaseModel):
+    body: str = Field(..., min_length=1, max_length=2000)
+    is_announcement: bool = False
 
 
 # --------------------------------------------------
@@ -823,6 +897,25 @@ def serialize_chat_message(message: ChatMessage) -> dict:
     }
 
 
+def _is_group_member(db: Session, group_id: int, employee_id: int) -> bool:
+    return db.query(ChatGroupMember.id).filter(
+        ChatGroupMember.group_id == group_id,
+        ChatGroupMember.employee_id == employee_id,
+    ).first() is not None
+
+
+def _serialize_group_message(message: GroupChatMessage) -> dict:
+    return {
+        "id": message.id,
+        "group_id": message.group_id,
+        "sender_id": message.sender_id,
+        "sender_name": message.sender.name,
+        "body": message.body,
+        "is_announcement": message.is_announcement,
+        "created_at": message.created_at.isoformat(),
+    }
+
+
 def _chat_pair_query(db: Session, first_employee_id: int, second_employee_id: int):
     return db.query(ChatMessage).filter(or_(
         and_(
@@ -834,6 +927,123 @@ def _chat_pair_query(db: Session, first_employee_id: int, second_employee_id: in
             ChatMessage.recipient_id == first_employee_id,
         ),
     ))
+
+
+@app.get("/api/chat/groups")
+def list_chat_groups(
+    employee: Employee = Depends(get_current_employee),
+    db: Session = Depends(get_db),
+):
+    memberships = db.query(ChatGroupMember).filter(
+        ChatGroupMember.employee_id == employee.id
+    ).all()
+    groups = []
+    for membership in memberships:
+        group = db.get(ChatGroup, membership.group_id)
+        if group is None:
+            continue
+        latest = db.query(GroupChatMessage).filter(
+            GroupChatMessage.group_id == group.id
+        ).order_by(
+            GroupChatMessage.created_at.desc(),
+            GroupChatMessage.id.desc(),
+        ).first()
+        groups.append({
+            "id": group.id,
+            "name": group.name,
+            "member_count": db.query(ChatGroupMember).filter(
+                ChatGroupMember.group_id == group.id
+            ).count(),
+            "last_message": latest.body if latest else "",
+            "last_message_at": latest.created_at.isoformat() if latest else None,
+        })
+    return {"groups": sorted(groups, key=lambda group: group["name"].lower())}
+
+
+@app.post("/api/admin/chat/groups", status_code=201)
+def create_chat_group(
+    data: ChatGroupCreateRequest,
+    employee: Employee = Depends(get_current_employee),
+    db: Session = Depends(get_db),
+):
+    _require_account_admin(employee)
+    name = data.name.strip()
+    if len(name) < 2:
+        raise HTTPException(status_code=422, detail="Group name must contain at least 2 characters.")
+
+    member_ids = set(data.member_ids) - {employee.id}
+    if not member_ids:
+        raise HTTPException(status_code=422, detail="Choose at least one other active group member.")
+    members = db.query(Employee).filter(
+        Employee.id.in_(member_ids),
+        Employee.is_active.is_(True),
+    ).all()
+    if len(members) != len(member_ids):
+        raise HTTPException(status_code=404, detail="One or more selected accounts are unavailable.")
+
+    group = ChatGroup(name=name, created_by=employee.id)
+    db.add(group)
+    db.flush()
+    db.add_all(
+        ChatGroupMember(group_id=group.id, employee_id=member.id)
+        for member in [employee, *members]
+    )
+    db.commit()
+    return {
+        "group": {
+            "id": group.id,
+            "name": group.name,
+            "member_count": len(member_ids) + 1,
+            "last_message": "",
+            "last_message_at": None,
+        }
+    }
+
+
+@app.get("/api/chat/groups/{group_id}/messages")
+def list_group_chat_messages(
+    group_id: int,
+    limit: int = Query(200, ge=1, le=500),
+    employee: Employee = Depends(get_current_employee),
+    db: Session = Depends(get_db),
+):
+    if not _is_group_member(db, group_id, employee.id):
+        raise HTTPException(status_code=404, detail="Chat group not found.")
+    messages = db.query(GroupChatMessage).filter(
+        GroupChatMessage.group_id == group_id
+    ).order_by(
+        GroupChatMessage.created_at.desc(),
+        GroupChatMessage.id.desc(),
+    ).limit(limit).all()
+    messages.reverse()
+    return {"messages": [_serialize_group_message(item) for item in messages]}
+
+
+@app.post("/api/chat/groups/{group_id}/messages", status_code=201)
+def send_group_chat_message(
+    group_id: int,
+    data: GroupChatMessageRequest,
+    employee: Employee = Depends(get_current_employee),
+    db: Session = Depends(get_db),
+):
+    if not _is_group_member(db, group_id, employee.id):
+        raise HTTPException(status_code=404, detail="Chat group not found.")
+    body = data.body.strip()
+    if not body:
+        raise HTTPException(status_code=422, detail="Enter a message.")
+    if data.is_announcement:
+        _require_account_admin(employee)
+    message = GroupChatMessage(
+        group_id=group_id,
+        sender_id=employee.id,
+        body=body,
+        is_announcement=data.is_announcement,
+    )
+    db.add(message)
+    db.commit()
+    db.refresh(message)
+    return {"message": "Group announcement sent." if message.is_announcement else "Group message sent.",
+            "record": _serialize_group_message(message)}
 
 
 @app.get("/api/chat/users")

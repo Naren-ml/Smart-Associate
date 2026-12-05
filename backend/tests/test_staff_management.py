@@ -15,7 +15,11 @@ from app.main import (
     Attendance,
     Base,
     ChatMessage,
+    ChatGroup,
+    ChatGroupCreateRequest,
+    ChatGroupMember,
     Employee,
+    GroupChatMessage,
     LoginRequest,
     StaffCreateRequest,
     StaffUpdateRequest,
@@ -28,12 +32,15 @@ from app.main import (
     admin_delete_chat_conversation,
     admin_list_chat_messages,
     create_staff_account,
+    create_chat_group,
     create_work_log,
     download_staff_audit_report,
     download_individual_staff_audit_report,
     get_dashboard_overview,
     get_individual_staff_report,
     list_chat_messages,
+    list_chat_groups,
+    list_group_chat_messages,
     list_staff_chat_contacts,
     list_staff_accounts,
     list_work_logs,
@@ -42,6 +49,7 @@ from app.main import (
     get_today_date_str,
     clear_activity_records,
     send_chat_message,
+    send_group_chat_message,
     update_staff_account,
     update_task_status,
 )
@@ -414,6 +422,10 @@ def test_database_url_requires_durable_url_on_render_and_uses_psycopg(monkeypatc
     monkeypatch.delenv("DATABASE_URL", raising=False)
     with pytest.raises(RuntimeError, match="DATABASE_URL"):
         app_main.resolve_database_url(None, render_environment=True)
+    with pytest.raises(RuntimeError, match="persistent PostgreSQL"):
+        app_main.resolve_database_url("sqlite:////tmp/ephemeral.db", render_environment=True)
+    with pytest.raises(RuntimeError, match="must use PostgreSQL"):
+        app_main.resolve_database_url("mysql://user:pass@host/db", render_environment=True)
     postgres_url = app_main.resolve_database_url("postgres://user:pass@host/db")
     assert postgres_url == "postgresql+psycopg://user:pass@host/db"
     postgres_engine = create_engine(postgres_url)
@@ -475,7 +487,22 @@ def test_staff_and_activity_data_survive_database_restart(tmp_path):
             file_data=b"persisted attachment",
         ),
     ])
+    db.flush()
+    persisted_group = ChatGroup(name="Persistent Team", created_by=admin.id)
+    db.add(persisted_group)
+    db.flush()
+    db.add_all([
+        ChatGroupMember(group_id=persisted_group.id, employee_id=admin.id),
+        ChatGroupMember(group_id=persisted_group.id, employee_id=staff.id),
+        GroupChatMessage(
+            group_id=persisted_group.id,
+            sender_id=admin.id,
+            body="Persistent announcement",
+            is_announcement=True,
+        ),
+    ])
     db.commit()
+    persisted_group_id = persisted_group.id
     db.close()
     engine.dispose()
 
@@ -489,6 +516,14 @@ def test_staff_and_activity_data_survive_database_restart(tmp_path):
     persisted_chat = restarted_db.query(ChatMessage).one()
     assert persisted_chat.body == "Persistent chat"
     assert persisted_chat.file_data == b"persisted attachment"
+    restarted_group_message = restarted_db.query(GroupChatMessage).filter_by(
+        group_id=persisted_group_id
+    ).one()
+    assert restarted_group_message.body == "Persistent announcement"
+    assert restarted_group_message.is_announcement is True
+    assert restarted_db.query(ChatGroupMember).filter_by(
+        group_id=persisted_group_id
+    ).count() == 2
     restarted_db.close()
     restarted_engine.dispose()
 
@@ -551,6 +586,72 @@ def test_chat_files_are_private_and_admin_can_manage_staff_conversations(api):
     assert unsupported.value.status_code == 415
 
 
+def test_admin_groups_support_member_chat_and_admin_announcements(api):
+    db, staff, admin = api
+    outsider = Employee(
+        name="Outside Staff",
+        user_id="OUTSIDE01",
+        email="outside@example.test",
+        password_hash=password_hasher.hash("outside-password"),
+        role="staff",
+    )
+    db.add(outsider)
+    db.commit()
+
+    created = create_chat_group(
+        ChatGroupCreateRequest(name="Tax Team", member_ids=[staff.id]),
+        admin,
+        db,
+    )["group"]
+    group_id = created["id"]
+    assert created["member_count"] == 2
+    assert [group["name"] for group in list_chat_groups(staff, db)["groups"]] == ["Tax Team"]
+    assert list_chat_groups(outsider, db)["groups"] == []
+
+    announcement = send_group_chat_message(
+        group_id,
+        app_main.GroupChatMessageRequest(
+            body="All hands at 10 AM.",
+            is_announcement=True,
+        ),
+        admin,
+        db,
+    )["record"]
+    assert announcement["is_announcement"] is True
+    reply = send_group_chat_message(
+        group_id,
+        app_main.GroupChatMessageRequest(body="Acknowledged."),
+        staff,
+        db,
+    )["record"]
+    assert reply["is_announcement"] is False
+    assert [message["body"] for message in list_group_chat_messages(group_id, 200, staff, db)["messages"]] == [
+        "All hands at 10 AM.",
+        "Acknowledged.",
+    ]
+
+    with pytest.raises(HTTPException) as announcement_forbidden:
+        send_group_chat_message(
+            group_id,
+            app_main.GroupChatMessageRequest(body="Unauthorized broadcast", is_announcement=True),
+            staff,
+            db,
+        )
+    assert announcement_forbidden.value.status_code == 403
+
+    with pytest.raises(HTTPException) as membership_forbidden:
+        list_group_chat_messages(group_id, 200, outsider, db)
+    assert membership_forbidden.value.status_code == 404
+
+    with pytest.raises(HTTPException) as create_forbidden:
+        create_chat_group(
+            ChatGroupCreateRequest(name="Unauthorized", member_ids=[staff.id]),
+            staff,
+            db,
+        )
+    assert create_forbidden.value.status_code == 403
+
+
 def test_clean_slate_removes_activity_and_chats_but_preserves_accounts(api):
     db, staff, admin = api
     task = Task(
@@ -599,6 +700,9 @@ def test_clean_slate_removes_activity_and_chats_but_preserves_accounts(api):
     db.commit()
 
     assert deleted == {
+        "group_chat_messages": 0,
+        "chat_group_members": 0,
+        "chat_groups": 0,
         "chat_messages": 1,
         "task_status_events": 1,
         "work_logs": 1,

@@ -2903,6 +2903,7 @@ button.tax-calendar-day:hover { border-color: var(--primary-border); background:
 
 .team-chat-page { gap: 16px; }
 .team-chat-page > .module-header { align-items: center; }
+.chat-header-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 9px; }
 .chat-mode-switch { display: inline-flex; gap: 3px; padding: 4px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: #fff; }
 .chat-mode-switch button { padding: 8px 12px; border: 0; border-radius: 7px; color: var(--text-muted); background: transparent; cursor: pointer; font-size: 11.5px; font-weight: 600; }
 .chat-mode-switch button.active { color: var(--primary-blue); background: var(--primary-light); }
@@ -2910,6 +2911,17 @@ button.tax-calendar-day:hover { border-color: var(--primary-border); background:
 .chat-manage-selector .form-group { width: min(320px, 100%); margin: 0; }
 .chat-manage-selector > p { color: var(--text-muted); font-size: 11.5px; }
 .chat-manage-selector > p strong { color: var(--navy-900); }
+.chat-create-group { display: grid; grid-template-columns: minmax(180px, .7fr) minmax(250px, 1.3fr) auto; align-items: end; gap: 14px; padding: 16px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: #fff; }
+.chat-create-group > .form-group { margin: 0; }
+.chat-group-members { display: flex; flex-wrap: wrap; gap: 8px 14px; max-height: 120px; overflow-y: auto; margin: 0; padding: 8px 10px; border: 1px solid var(--border-color); border-radius: var(--radius-md); }
+.chat-group-members legend { padding: 0 4px; color: var(--text-muted); font-size: 11px; font-weight: 600; }
+.chat-group-members label { display: inline-flex; align-items: center; gap: 6px; color: var(--text-body); font-size: 11px; }
+.chat-group-members input, .chat-announcement-toggle input { accent-color: var(--primary-blue); }
+.chat-group-empty { color: var(--text-muted); font-size: 11px; }
+.chat-group-form-actions { display: flex; gap: 8px; }
+.chat-group-roster-hint { margin: 0; color: var(--text-muted); font-size: 10px; }
+.chat-announcement-toggle { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 5px; color: #92400e; font-size: 10.5px; font-weight: 600; }
+.chat-announcement-label { display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; margin: 0 0 4px; color: #92400e; font-size: 10px; font-weight: 700; }
 .chat-app-card { height: min(680px, calc(100vh - 260px)); min-height: 440px; }
 .chat-roster-header { display: grid; gap: 12px; }
 .chat-contact-label { margin: 0; }
@@ -2968,6 +2980,11 @@ button.tax-calendar-day:hover { border-color: var(--primary-border); background:
   .team-chat-page > .module-header { align-items: flex-start; flex-direction: column; }
   .chat-mode-switch { width: 100%; }
   .chat-mode-switch button { flex: 1; }
+  .chat-header-actions { width: 100%; justify-content: stretch; }
+  .chat-header-actions > * { flex: 1; }
+  .chat-create-group { grid-template-columns: 1fr; }
+  .chat-group-form-actions { justify-content: flex-end; }
+  .chat-announcement-toggle { font-size: 9px; }
   .chat-manage-selector { align-items: stretch; flex-direction: column; gap: 10px; }
   .chat-manage-selector .form-group { width: 100%; }
   .chat-app-card { height: auto; min-height: 0; grid-template-columns: minmax(0, 1fr); }
