@@ -20,6 +20,7 @@ from app.main import (
     ChatGroupMember,
     Employee,
     GroupChatMessage,
+    MarkChatReadRequest,
     LoginRequest,
     StaffCreateRequest,
     StaffUpdateRequest,
@@ -37,6 +38,7 @@ from app.main import (
     download_staff_audit_report,
     download_individual_staff_audit_report,
     get_dashboard_overview,
+    get_chat_unread_count,
     get_individual_staff_report,
     list_chat_messages,
     list_chat_groups,
@@ -45,6 +47,8 @@ from app.main import (
     list_staff_accounts,
     list_work_logs,
     login,
+    mark_direct_chat_read,
+    mark_group_chat_read,
     password_hasher,
     get_today_date_str,
     clear_activity_records,
@@ -550,6 +554,9 @@ def test_chat_files_are_private_and_admin_can_manage_staff_conversations(api):
     ))
     message = created["record"]
     assert message["attachment"]["file_name"] == "review.pdf"
+    assert message["sender_id"] == admin.id
+    assert message["sender_user_id"] == admin.user_id
+    assert message["sender_role"] == "admin"
 
     staff_messages = list_chat_messages(admin.id, 100, staff, db)["messages"]
     assert len(staff_messages) == 1
@@ -586,6 +593,50 @@ def test_chat_files_are_private_and_admin_can_manage_staff_conversations(api):
     assert unsupported.value.status_code == 415
 
 
+def test_direct_chat_sender_identity_and_unread_read_cursors(api):
+    db, staff, admin = api
+    admin_message = asyncio.run(send_chat_message(
+        recipient_id=staff.id,
+        body="Admin message",
+        file=None,
+        employee=admin,
+        db=db,
+    ))["record"]
+    assert admin_message["sender_id"] == admin.id
+    assert admin_message["sender_user_id"] == admin.user_id
+    assert admin_message["sender_role"] == "admin"
+    assert get_chat_unread_count(staff, db)["total"] == 1
+    assert get_chat_unread_count(admin, db)["total"] == 0
+
+    mark_direct_chat_read(
+        admin.id,
+        MarkChatReadRequest(message_id=admin_message["id"]),
+        staff,
+        db,
+    )
+    assert get_chat_unread_count(staff, db)["total"] == 0
+
+    staff_message = asyncio.run(send_chat_message(
+        recipient_id=admin.id,
+        body="Staff reply",
+        file=None,
+        employee=staff,
+        db=db,
+    ))["record"]
+    assert staff_message["sender_id"] == staff.id
+    assert staff_message["sender_user_id"] == staff.user_id
+    assert staff_message["sender_role"] == "staff"
+    assert get_chat_unread_count(admin, db)["direct"] == 1
+
+    mark_direct_chat_read(
+        staff.id,
+        MarkChatReadRequest(message_id=staff_message["id"]),
+        admin,
+        db,
+    )
+    assert get_chat_unread_count(admin, db)["total"] == 0
+
+
 def test_admin_groups_support_member_chat_and_admin_announcements(api):
     db, staff, admin = api
     outsider = Employee(
@@ -618,6 +669,18 @@ def test_admin_groups_support_member_chat_and_admin_announcements(api):
         db,
     )["record"]
     assert announcement["is_announcement"] is True
+    assert announcement["sender_id"] == admin.id
+    assert announcement["sender_user_id"] == admin.user_id
+    assert announcement["sender_role"] == "admin"
+    assert get_chat_unread_count(staff, db)["groups"] == 1
+    mark_group_chat_read(
+        group_id,
+        MarkChatReadRequest(message_id=announcement["id"]),
+        staff,
+        db,
+    )
+    assert get_chat_unread_count(staff, db)["total"] == 0
+
     reply = send_group_chat_message(
         group_id,
         app_main.GroupChatMessageRequest(body="Acknowledged."),
@@ -625,6 +688,14 @@ def test_admin_groups_support_member_chat_and_admin_announcements(api):
         db,
     )["record"]
     assert reply["is_announcement"] is False
+    assert get_chat_unread_count(admin, db)["groups"] == 1
+    mark_group_chat_read(
+        group_id,
+        MarkChatReadRequest(message_id=reply["id"]),
+        admin,
+        db,
+    )
+    assert get_chat_unread_count(admin, db)["total"] == 0
     assert [message["body"] for message in list_group_chat_messages(group_id, 200, staff, db)["messages"]] == [
         "All hands at 10 AM.",
         "Acknowledged.",
@@ -700,6 +771,7 @@ def test_clean_slate_removes_activity_and_chats_but_preserves_accounts(api):
     db.commit()
 
     assert deleted == {
+        "chat_read_states": 0,
         "group_chat_messages": 0,
         "chat_group_members": 0,
         "chat_groups": 0,

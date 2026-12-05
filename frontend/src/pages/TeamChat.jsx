@@ -207,9 +207,22 @@ function TeamChat() {
         : isGroupChat
           ? await api.get(`/api/chat/groups/${selectedGroupId}/messages`)
           : await api.get(`/api/chat/${contactId}/messages`);
-      setMessages(response.data.messages || []);
+      const nextMessages = response.data.messages || [];
+      setMessages(nextMessages);
       setMessagesKey(requestKey);
       setError("");
+      const latestMessage = nextMessages[nextMessages.length - 1];
+      if (mode === "my" && latestMessage) {
+        const readUrl = isGroupChat
+          ? `/api/chat/groups/${selectedGroupId}/read`
+          : `/api/chat/${contactId}/read`;
+        try {
+          await api.post(readUrl, { message_id: latestMessage.id });
+          window.dispatchEvent(new Event("chat:unread-updated"));
+        } catch (requestError) {
+          setError(getApiErrorMessage(requestError));
+        }
+      }
     } catch (requestError) {
       setError(getApiErrorMessage(requestError));
       setMessages([]);
@@ -563,10 +576,14 @@ function TeamChat() {
                 {loadingMessages && visibleMessages.length === 0 && <div className="chat-empty-state">Loading messages…</div>}
                 {!loadingMessages && visibleMessages.length === 0 && <div className="chat-empty-state">No messages in this conversation yet.</div>}
                 {visibleMessages.map((message) => {
-                  const own = message.sender_id === currentUserId;
+                  const own = Number(message.sender_id) === Number(currentUserId);
                   return (
                     <article key={message.id} className={`chat-bubble-row${own ? " outgoing" : " incoming"}`}>
-                      <span className="chat-message-sender">{own ? (mode === "manage" ? managedEmployee?.name : "You") : message.sender_name}</span>
+                      <span className="chat-message-sender">
+                        {own ? (mode === "manage" ? managedEmployee?.name : "You") : message.sender_name}
+                        {message.sender_user_id && <span className="chat-message-user-id"> · {message.sender_user_id}</span>}
+                      </span>
+                      {message.sender_role === "admin" && <span className="chat-admin-sender-badge">Admin</span>}
                       {message.is_announcement && <span className="chat-announcement-label"><ShieldCheck size={13} /> Announcement</span>}
                       {message.body && <div className="chat-bubble"><p>{message.body}</p></div>}
                       {message.attachment && (

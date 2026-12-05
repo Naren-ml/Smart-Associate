@@ -29,6 +29,7 @@ function StaffDashboard({ initialTab = "Dashboard" }) {
   const [activeMenu, setActiveMenu] = useState(initialTab);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [unreadChatCount, setUnreadChatCount] = useState(0);
 
   // Real today attendance state from database
   const [todayAttendance, setTodayAttendance] = useState(null);
@@ -59,6 +60,30 @@ function StaffDashboard({ initialTab = "Dashboard" }) {
       isMounted = false;
     };
   }, [activeMenu]);
+
+  useEffect(() => {
+    if (!user?.id) return undefined;
+
+    let active = true;
+    const refreshUnreadCount = async () => {
+      try {
+        const response = await api.get("/api/chat/unread-count");
+        if (active) setUnreadChatCount(response.data.total || 0);
+      } catch (error) {
+        if (active) console.error("Failed to load unread chat count:", error);
+      }
+    };
+    const handleUnreadUpdate = () => refreshUnreadCount();
+    refreshUnreadCount();
+    window.addEventListener("chat:unread-updated", handleUnreadUpdate);
+    const intervalId = window.setInterval(refreshUnreadCount, 30_000);
+
+    return () => {
+      active = false;
+      window.removeEventListener("chat:unread-updated", handleUnreadUpdate);
+      window.clearInterval(intervalId);
+    };
+  }, [user?.id]);
 
   useEffect(() => {
     if (initialTab) {
@@ -199,6 +224,11 @@ function StaffDashboard({ initialTab = "Dashboard" }) {
               >
                 <Icon size={18} />
                 {!sidebarCollapsed && <span>{item.name}</span>}
+                {item.name === "Team Chat" && unreadChatCount > 0 && (
+                  <span className="chat-unread-badge" aria-label={`${unreadChatCount} unread messages`}>
+                    {unreadChatCount > 99 ? "99+" : unreadChatCount}
+                  </span>
+                )}
               </button>
             );
           })}

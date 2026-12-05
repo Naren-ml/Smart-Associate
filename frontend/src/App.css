@@ -1356,6 +1356,7 @@ a {
 }
 
 .sidebar-nav-btn {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -1370,6 +1371,32 @@ a {
   transition: all var(--transition-fast);
   width: 100%;
   text-align: left;
+}
+
+.chat-unread-badge {
+  display: inline-flex;
+  min-width: 20px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 999px;
+  color: #ffffff;
+  background: #dc2626;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.portal-sidebar.collapsed .chat-unread-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  font-size: 9px;
 }
 
 .sidebar-nav-btn:hover {
@@ -2927,6 +2954,8 @@ button.tax-calendar-day:hover { border-color: var(--primary-border); background:
 .chat-contact-label { margin: 0; }
 .chat-contact-role { display: block; color: var(--text-muted); font-size: 10px; text-transform: capitalize; }
 .chat-message-sender { margin-bottom: 4px; color: var(--text-muted); font-size: 10px; font-weight: 600; }
+.chat-message-user-id { color: var(--text-subtle); font-weight: 500; }
+.chat-admin-sender-badge { align-self: flex-start; margin: 0 0 4px; padding: 2px 7px; border-radius: 999px; color: #1d4ed8; background: #dbeafe; font-size: 9px; font-weight: 700; text-transform: uppercase; }
 .chat-bubble { max-width: 100%; }
 .chat-bubble p { overflow-wrap: anywhere; white-space: pre-wrap; }
 .chat-bubble-time { display: flex; align-items: center; gap: 7px; }

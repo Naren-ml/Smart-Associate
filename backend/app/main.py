@@ -29,6 +29,7 @@ from sqlalchemy import (
     Index,
     inspect,
     text,
+    func,
 )
 from sqlalchemy.orm import (
     DeclarativeBase,
@@ -364,8 +365,33 @@ class GroupChatMessage(Base):
     sender: Mapped["Employee"] = relationship()
 
 
+class ChatReadState(Base):
+    __tablename__ = "chat_read_states"
+    __table_args__ = (
+        UniqueConstraint(
+            "employee_id",
+            "conversation_type",
+            "conversation_id",
+            name="uq_chat_read_state_conversation",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    employee_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("employees.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    conversation_type: Mapped[str] = mapped_column(String(10), nullable=False)
+    conversation_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    last_read_message_id: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    last_read_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+
+
 def clear_activity_records(db: Session) -> dict[str, int]:
     tables = (
+        ("chat_read_states", ChatReadState),
         ("group_chat_messages", GroupChatMessage),
         ("chat_group_members", ChatGroupMember),
         ("chat_groups", ChatGroup),
@@ -577,6 +603,10 @@ class ChatGroupCreateRequest(BaseModel):
 class GroupChatMessageRequest(BaseModel):
     body: str = Field(..., min_length=1, max_length=2000)
     is_announcement: bool = False
+
+
+class MarkChatReadRequest(BaseModel):
+    message_id: int = Field(..., ge=1)
 
 
 # --------------------------------------------------
@@ -884,6 +914,8 @@ def serialize_chat_message(message: ChatMessage) -> dict:
         "id": message.id,
         "sender_id": message.sender_id,
         "sender_name": message.sender.name,
+        "sender_user_id": message.sender.user_id,
+        "sender_role": message.sender.role,
         "recipient_id": message.recipient_id,
         "recipient_name": message.recipient.name,
         "body": message.body,
@@ -910,6 +942,8 @@ def _serialize_group_message(message: GroupChatMessage) -> dict:
         "group_id": message.group_id,
         "sender_id": message.sender_id,
         "sender_name": message.sender.name,
+        "sender_user_id": message.sender.user_id,
+        "sender_role": message.sender.role,
         "body": message.body,
         "is_announcement": message.is_announcement,
         "created_at": message.created_at.isoformat(),
@@ -927,6 +961,94 @@ def _chat_pair_query(db: Session, first_employee_id: int, second_employee_id: in
             ChatMessage.recipient_id == first_employee_id,
         ),
     ))
+
+
+def _read_cursor_condition(message_model):
+    return or_(
+        ChatReadState.id.is_(None),
+        message_model.created_at > ChatReadState.last_read_at,
+        and_(
+            message_model.created_at == ChatReadState.last_read_at,
+            message_model.id > ChatReadState.last_read_message_id,
+        ),
+    )
+
+
+def _save_chat_read_state(
+    db: Session,
+    employee_id: int,
+    conversation_type: str,
+    conversation_id: int,
+    message_id: int,
+    created_at: datetime,
+):
+    state = db.query(ChatReadState).filter(
+        ChatReadState.employee_id == employee_id,
+        ChatReadState.conversation_type == conversation_type,
+        ChatReadState.conversation_id == conversation_id,
+    ).first()
+    if state is None:
+        state = ChatReadState(
+            employee_id=employee_id,
+            conversation_type=conversation_type,
+            conversation_id=conversation_id,
+            last_read_message_id=message_id,
+            last_read_at=created_at,
+            updated_at=datetime.now(timezone.utc),
+        )
+        db.add(state)
+    elif (created_at, message_id) > (state.last_read_at, state.last_read_message_id):
+        state.last_read_message_id = message_id
+        state.last_read_at = created_at
+        state.updated_at = datetime.now(timezone.utc)
+    db.commit()
+
+
+def _chat_unread_counts(db: Session, employee_id: int) -> dict[str, int]:
+    direct_count = db.query(func.count(ChatMessage.id)).outerjoin(
+        ChatReadState,
+        and_(
+            ChatReadState.employee_id == employee_id,
+            ChatReadState.conversation_type == "direct",
+            ChatReadState.conversation_id == ChatMessage.sender_id,
+        ),
+    ).filter(
+        ChatMessage.recipient_id == employee_id,
+        ChatMessage.sender_id != employee_id,
+        _read_cursor_condition(ChatMessage),
+    ).scalar() or 0
+
+    group_count = db.query(func.count(GroupChatMessage.id)).join(
+        ChatGroupMember,
+        ChatGroupMember.group_id == GroupChatMessage.group_id,
+    ).outerjoin(
+        ChatReadState,
+        and_(
+            ChatReadState.employee_id == employee_id,
+            ChatReadState.conversation_type == "group",
+            ChatReadState.conversation_id == GroupChatMessage.group_id,
+        ),
+    ).filter(
+        ChatGroupMember.employee_id == employee_id,
+        GroupChatMessage.sender_id != employee_id,
+        _read_cursor_condition(GroupChatMessage),
+    ).scalar() or 0
+
+    direct_count = int(direct_count)
+    group_count = int(group_count)
+    return {
+        "direct": direct_count,
+        "groups": group_count,
+        "total": direct_count + group_count,
+    }
+
+
+@app.get("/api/chat/unread-count")
+def get_chat_unread_count(
+    employee: Employee = Depends(get_current_employee),
+    db: Session = Depends(get_db),
+):
+    return _chat_unread_counts(db, employee.id)
 
 
 @app.get("/api/chat/groups")
@@ -1019,6 +1141,27 @@ def list_group_chat_messages(
     return {"messages": [_serialize_group_message(item) for item in messages]}
 
 
+@app.post("/api/chat/groups/{group_id}/read")
+def mark_group_chat_read(
+    group_id: int,
+    data: MarkChatReadRequest,
+    employee: Employee = Depends(get_current_employee),
+    db: Session = Depends(get_db),
+):
+    if not _is_group_member(db, group_id, employee.id):
+        raise HTTPException(status_code=404, detail="Chat group not found.")
+    message = db.query(GroupChatMessage).filter(
+        GroupChatMessage.id == data.message_id,
+        GroupChatMessage.group_id == group_id,
+    ).first()
+    if message is None:
+        raise HTTPException(status_code=404, detail="Chat message not found.")
+    _save_chat_read_state(
+        db, employee.id, "group", group_id, message.id, message.created_at
+    )
+    return {"unread": _chat_unread_counts(db, employee.id)}
+
+
 @app.post("/api/chat/groups/{group_id}/messages", status_code=201)
 def send_group_chat_message(
     group_id: int,
@@ -1074,6 +1217,27 @@ def list_chat_messages(
     ).limit(limit).all()
     messages.reverse()
     return {"messages": [serialize_chat_message(item) for item in messages]}
+
+
+@app.post("/api/chat/{other_employee_id}/read")
+def mark_direct_chat_read(
+    other_employee_id: int,
+    data: MarkChatReadRequest,
+    employee: Employee = Depends(get_current_employee),
+    db: Session = Depends(get_db),
+):
+    other = db.get(Employee, other_employee_id)
+    if other is None or not other.is_active or other.id == employee.id:
+        raise HTTPException(status_code=404, detail="Chat associate not found.")
+    message = _chat_pair_query(db, employee.id, other.id).filter(
+        ChatMessage.id == data.message_id
+    ).first()
+    if message is None:
+        raise HTTPException(status_code=404, detail="Chat message not found.")
+    _save_chat_read_state(
+        db, employee.id, "direct", other.id, message.id, message.created_at
+    )
+    return {"unread": _chat_unread_counts(db, employee.id)}
 
 
 @app.post("/api/chat/messages", status_code=201)
